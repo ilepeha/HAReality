@@ -6,8 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.net.Uri
 import android.util.Log
-import android.webkit.JavascriptInterface
 import android.webkit.ConsoleMessage
+import android.webkit.WebSettings
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -130,7 +130,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 private const val ENABLE_EXPERIMENTAL_IN_APP_AR = true
 private const val OBJECT_DETECTION_LABEL_CONFIDENCE_THRESHOLD = 0.35f
@@ -1721,6 +1720,12 @@ private fun ArModelViewerOverlay(
                             settings.mediaPlaybackRequiresUserGesture = false
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
+                            settings.javaScriptCanOpenWindowsAutomatically = false
+                            settings.setSupportMultipleWindows(false)
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                settings.safeBrowsingEnabled = true
+                            }
                             webChromeClient = object : WebChromeClient() {
                                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
                                     val message = consoleMessage.message()
@@ -1766,26 +1771,17 @@ private fun ArModelViewerOverlay(
                                     onModelLoadFailed("We couldn't load this 3D model.")
                                     super.onReceivedError(view, request, error)
                                 }
-                            }
-                            addJavascriptInterface(
-                                ArModelViewerBridge(
-                                    onLoaded = {
-                                        if (hasReportedSuccess) return@ArModelViewerBridge
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    if (!hasViewerError && !hasReportedSuccess) {
                                         hasReportedSuccess = true
                                         isLoading = false
-                                        hasViewerError = false
                                         errorMessage = null
                                         onModelLoaded()
-                                    },
-                                    onFailed = { message ->
-                                        isLoading = false
-                                        hasViewerError = true
-                                        errorMessage = message.ifBlank { "We couldn't load this 3D model." }
-                                        onModelLoadFailed(errorMessage ?: "We couldn't load this 3D model.")
                                     }
-                                ),
-                                "AndroidBridge"
-                            )
+                                }
+                            }
                             loadDataWithBaseURL(
                                 "https://modelviewer.dev/",
                                 buildModelViewerHtml(item, item.modelUrl.orEmpty()),
@@ -1875,28 +1871,19 @@ private fun ArModelViewerOverlay(
     }
 }
 
-private class ArModelViewerBridge(
-    private val onLoaded: () -> Unit,
-    private val onFailed: (String) -> Unit
-) {
-    @JavascriptInterface
-    fun onModelLoaded() = onLoaded()
-
-    @JavascriptInterface
-    fun onModelFailed(message: String?) = onFailed(message.orEmpty())
-}
-
 private fun buildModelViewerHtml(item: ArCatalogItem, modelUrl: String): String {
     val safeModelUrl = safeModelViewerUrl(modelUrl)?.toString().orEmpty()
     val modelUrlAttribute = safeModelUrl.htmlAttribute()
     val altAttribute = "3D model of ${item.name}".htmlAttribute()
-    val modelUrlJson = JSONObject.quote(safeModelUrl)
     return """
     <!doctype html>
     <html>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          http-equiv="Content-Security-Policy"
+          content="default-src 'none'; script-src https://unpkg.com; connect-src https://modelviewer.dev https://*.modelviewer.dev https://storage.googleapis.com https://firebasestorage.googleapis.com; img-src data: https:; style-src 'unsafe-inline'; worker-src blob:;">
         <script
           type="module"
           src="https://unpkg.com/@google/model-viewer@4.2.0/dist/model-viewer.min.js"
@@ -1918,28 +1905,6 @@ private fun buildModelViewerHtml(item: ArCatalogItem, modelUrl: String): String 
           shadow-intensity="1"
           interaction-prompt="none">
         </model-viewer>
-        <script>
-          const viewer = document.querySelector('model-viewer');
-          const expectedSource = $modelUrlJson;
-          window.addEventListener('error', () => {
-            if (window.AndroidBridge?.onModelFailed) window.AndroidBridge.onModelFailed("We couldn't load this 3D model.");
-          });
-          if (!expectedSource) {
-            if (window.AndroidBridge?.onModelFailed) window.AndroidBridge.onModelFailed("This model source is not allowed.");
-          }
-          viewer?.addEventListener('load', () => {
-            const dims = viewer.getDimensions ? viewer.getDimensions() : null;
-            const hasGeometry = !!dims && (dims.x > 0 || dims.y > 0 || dims.z > 0);
-            if (hasGeometry && window.AndroidBridge?.onModelLoaded) {
-              window.AndroidBridge.onModelLoaded();
-            } else if (window.AndroidBridge?.onModelFailed) {
-              window.AndroidBridge.onModelFailed("We couldn't load this 3D model.");
-            }
-          });
-          viewer?.addEventListener('error', () => {
-            if (window.AndroidBridge?.onModelFailed) window.AndroidBridge.onModelFailed("We couldn't load this 3D model.");
-          });
-        </script>
       </body>
     </html>
     """.trimIndent()
@@ -2554,6 +2519,7 @@ private class HomeCameraAnalyzer(
                     return
                 }
                 val frameStart = System.currentTimeMillis()
+                var fallbackStarted = false
                 detector.process(inputImage)
                     .addOnSuccessListener { objects ->
                         val candidates = objects.mapNotNull { detected ->
@@ -2586,6 +2552,7 @@ private class HomeCameraAnalyzer(
                                     lastObjectCount = objects.size
                                 )
                             )
+                            finishFrame(imageProxy)
                             return@addOnSuccessListener
                         }
                         if (objects.isNotEmpty()) {
@@ -2598,18 +2565,24 @@ private class HomeCameraAnalyzer(
                             inputImage = inputImage,
                             imageWidth = imageProxy.width,
                             imageHeight = imageProxy.height,
-                            rotationDegrees = imageProxy.imageInfo.rotationDegrees
+                            rotationDegrees = imageProxy.imageInfo.rotationDegrees,
+                            onComplete = { finishFrame(imageProxy) }
                         )
+                        fallbackStarted = true
                     }
                     .addOnFailureListener {
+                        fallbackStarted = true
                         runImageLabelFallback(
                             inputImage = inputImage,
                             imageWidth = imageProxy.width,
                             imageHeight = imageProxy.height,
-                            rotationDegrees = imageProxy.imageInfo.rotationDegrees
+                            rotationDegrees = imageProxy.imageInfo.rotationDegrees,
+                            onComplete = { finishFrame(imageProxy) }
                         )
                     }
-                    .addOnCompleteListener { finishFrame(imageProxy) }
+                    .addOnCompleteListener {
+                        if (!fallbackStarted) finishFrame(imageProxy)
+                    }
             }
 
             ScannerMode.Ar -> finishFrame(imageProxy)
@@ -2620,13 +2593,15 @@ private class HomeCameraAnalyzer(
         inputImage: InputImage,
         imageWidth: Int,
         imageHeight: Int,
-        rotationDegrees: Int
+        rotationDegrees: Int,
+        onComplete: () -> Unit
     ) {
         val labeler = imageLabeler ?: run {
             onObjectFoundUnclassified(
                 null,
                 "Object detected. Move closer or improve lighting for a better match."
             )
+            onComplete()
             return
         }
         labeler.process(inputImage)
@@ -2668,6 +2643,7 @@ private class HomeCameraAnalyzer(
                     "I found an object, but I’m not confident what it is. Try moving closer or improving lighting."
                 )
             }
+            .addOnCompleteListener { onComplete() }
     }
 
     private fun normalizeObjectLabel(raw: String): String {
@@ -2692,6 +2668,7 @@ private class HomeCameraAnalyzer(
         }
 
     private fun finishFrame(imageProxy: ImageProxy) {
+        if (!processing) return
         imageProxy.close()
         processing = false
     }
