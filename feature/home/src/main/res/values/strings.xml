@@ -3,14 +3,10 @@
     <string name="settings_title">App Settings</string>
     <string name="settings_subtitle">Manage app-level preferences</string>
     <string name="settings_theme_title">Theme</string>
-    <string name="settings_language_title">Language</string>
     <string name="settings_audio_autoplay_title">Audio autoplay</string>
     <string name="settings_offline_mode_title">Offline mode</string>
     <string name="settings_scanner_diagnostics_title">Scanner diagnostics</string>
     <string name="settings_privacy_analytics_title">Privacy analytics (Experimental)</string>
-
-    <string name="settings_switch_to_english">Switch to English</string>
-    <string name="settings_switch_to_bulgarian">Switch to Bulgarian</string>
 
     <string name="settings_value_dark">Dark</string>
     <string name="settings_value_light">Light</string>

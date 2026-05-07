@@ -597,12 +597,6 @@ class AppSettingsViewModel @Inject constructor(
     fun setAnalyticsEnabled(enabled: Boolean) {
         viewModelScope.launch { userPreferencesStore.setAnalyticsEnabled(enabled) }
     }
-
-    fun toggleLanguage() {
-        val current = uiState.value.preferences.preferredLanguageTag
-        val next = if (current.equals("bg-BG", ignoreCase = true)) "en-GB" else "bg-BG"
-        viewModelScope.launch { userPreferencesStore.setPreferredLanguage(next) }
-    }
 }
 
 @Composable
@@ -648,35 +642,6 @@ fun AppSettingsScreen(
                     onCheckedChange = viewModel::setDarkThemeEnabled,
                     switchColors = switchColors
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_language_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = homePrimaryTextColor()
-                    )
-                    Text(
-                        text = preferences.preferredLanguageTag,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = sage,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                OutlinedButton(
-                    onClick = viewModel::toggleLanguage,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (preferences.preferredLanguageTag.equals("bg-BG", ignoreCase = true)) {
-                            stringResource(R.string.settings_switch_to_english)
-                        } else {
-                            stringResource(R.string.settings_switch_to_bulgarian)
-                        }
-                    )
-                }
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_audio_autoplay_title),
                     valueLabel = if (preferences.audioAutoplay) {

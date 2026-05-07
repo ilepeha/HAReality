@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 data class UserPreferences(
-    val preferredLanguageTag: String = "en-GB",
     val audioAutoplay: Boolean = false,
     val offlineMode: Boolean = false,
     val scannerDebugEnabled: Boolean = false,
@@ -180,7 +179,6 @@ interface UserPreferencesRepository {
     val savedItems: Flow<List<InteractionHistoryEntry>>
     val chatMessages: Flow<List<ChatMessageEntry>>
 
-    suspend fun setPreferredLanguage(languageTag: String)
     suspend fun setAudioAutoplay(enabled: Boolean)
     suspend fun setOfflineMode(enabled: Boolean)
     suspend fun setScannerDebugEnabled(enabled: Boolean)
@@ -247,7 +245,6 @@ class UserPreferencesStore @Inject constructor(
         val secureLastName = currentEmail?.let(::secureAccountLastName)
         val secureBirthDate = currentEmail?.let(::secureAccountBirthDate)
         UserPreferences(
-            preferredLanguageTag = prefs[Keys.PreferredLanguageTag] ?: "en-GB",
             audioAutoplay = prefs[Keys.AudioAutoplay] ?: false,
             offlineMode = prefs[Keys.OfflineMode] ?: false,
             scannerDebugEnabled = prefs[Keys.ScannerDebugEnabled] ?: false,
@@ -293,10 +290,6 @@ class UserPreferencesStore @Inject constructor(
         val email = prefs[Keys.AccountUsername]?.let(LocalAuthRules::normalizeEmail)
         if (email.isNullOrBlank()) emptyList()
         else decodeChatMessages(secureChatHistory(email))
-    }
-
-    override suspend fun setPreferredLanguage(languageTag: String) {
-        dataStore.edit { it[Keys.PreferredLanguageTag] = languageTag }
     }
 
     override suspend fun setAudioAutoplay(enabled: Boolean) {
@@ -832,7 +825,6 @@ class UserPreferencesStore @Inject constructor(
     }
 
     private object Keys {
-        val PreferredLanguageTag = stringPreferencesKey("preferred_language_tag")
         val AudioAutoplay = booleanPreferencesKey("audio_autoplay")
         val OfflineMode = booleanPreferencesKey("offline_mode")
         val ScannerDebugEnabled = booleanPreferencesKey("scanner_debug_enabled")

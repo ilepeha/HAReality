@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,29 +34,18 @@ class AppSettingsViewModelTest {
         viewModel.setDarkThemeEnabled(true)
         viewModel.setNotificationsEnabled(false)
         viewModel.setAnalyticsEnabled(true)
+        viewModel.setAudioAutoplay(true)
+        viewModel.setOfflineMode(true)
+        viewModel.setScannerDebugEnabled(true)
         advanceUntilIdle()
 
         val prefs = viewModel.uiState.value.preferences
         assertTrue(prefs.darkThemeEnabled)
         assertFalse(prefs.notificationsEnabled)
         assertTrue(prefs.analyticsEnabled)
-    }
-
-    @Test
-    fun toggleLanguageUsesStableSupportedLocales() = runTest {
-        val repository = FakeUserPreferencesRepository()
-        val viewModel = AppSettingsViewModel(repository)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect {}
-        }
-
-        viewModel.toggleLanguage()
-        advanceUntilIdle()
-        assertEquals("bg-BG", viewModel.uiState.value.preferences.preferredLanguageTag)
-
-        viewModel.toggleLanguage()
-        advanceUntilIdle()
-        assertEquals("en-GB", viewModel.uiState.value.preferences.preferredLanguageTag)
+        assertTrue(prefs.audioAutoplay)
+        assertTrue(prefs.offlineMode)
+        assertTrue(prefs.scannerDebugEnabled)
     }
 }
 
@@ -68,10 +56,6 @@ private class FakeUserPreferencesRepository : UserPreferencesRepository {
     override val interactionHistory: Flow<List<InteractionHistoryEntry>> = MutableStateFlow(emptyList())
     override val savedItems: Flow<List<InteractionHistoryEntry>> = MutableStateFlow(emptyList())
     override val chatMessages: Flow<List<ChatMessageEntry>> = MutableStateFlow(emptyList())
-
-    override suspend fun setPreferredLanguage(languageTag: String) {
-        update { copy(preferredLanguageTag = languageTag) }
-    }
 
     override suspend fun setAudioAutoplay(enabled: Boolean) {
         update { copy(audioAutoplay = enabled) }
