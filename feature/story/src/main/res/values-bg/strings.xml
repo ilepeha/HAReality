@@ -1,0 +1,13 @@
+<resources>
+    <string name="story_loading">Зареждане на история…</string>
+    <string name="story_unavailable">Тази история все още не е налична офлайн.</string>
+    <string name="story_go_back">Назад</string>
+    <string name="story_ai_chat">AI чат</string>
+    <string name="story_ai_question_prefix">В: %1$s</string>
+    <string name="story_ai_sources_prefix">Източници: %1$s</string>
+    <string name="story_ask_ai_label">Попитай AI за този обект</string>
+    <string name="story_ai_thinking">AI мисли…</string>
+    <string name="story_ask_ai">Попитай AI</string>
+    <string name="story_references">Референции</string>
+    <string name="story_quiz_prefix">Викторина: %1$s</string>
+</resources>

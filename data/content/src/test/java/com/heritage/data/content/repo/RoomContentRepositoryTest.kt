@@ -9,10 +9,12 @@ import com.heritage.data.content.db.RecognitionRuleEntity
 import com.heritage.data.content.db.ReenactmentConfigEntity
 import com.heritage.data.content.db.SceneEntity
 import com.heritage.data.content.db.TargetEntity
+import com.heritage.data.content.seed.SeedData
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RoomContentRepositoryTest {
@@ -31,6 +33,19 @@ class RoomContentRepositoryTest {
         assertEquals("body", scene.bodyBlocks.single().id)
         assertEquals(2.25f, reenactment.safetyRadiusMeters, 0.001f)
         assertEquals("spatial_audio", reenactment.spatialAudioAssetId)
+    }
+
+    @Test
+    fun seedDataUsesBundledModelAssetInsteadOfPlaceholderPrefetch() {
+        val model = SeedData.mediaAssets.single { it.id == SeedData.CIVIC_GUIDE_MODEL_ASSET_ID }
+        val placeholderAssets = SeedData.mediaAssets.filter { asset ->
+            asset.uri.contains("example.", ignoreCase = true) ||
+                asset.checksum == "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+
+        assertEquals("asset:///ar/models/the_kiss_relief.obj", model.uri)
+        assertEquals("Bundled", model.downloadPolicy)
+        assertTrue(placeholderAssets.isEmpty())
     }
 }
 
@@ -103,6 +118,19 @@ private object FakeContentDao : ContentDao {
             spatialAudioAssetId = "spatial_audio"
         ).takeIf { it.id == configId }
     override suspend fun targetCount(): Int = 1
+    override suspend fun targetCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun recognitionRuleCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun sceneCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun bodyBlockCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun mediaAssetCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun externalReferenceCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun actionCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun reenactmentConfigCountByIds(ids: List<String>): Int = ids.size
+    override suspend fun deleteMediaAssetsByIds(assetIds: List<String>) = Unit
+    override suspend fun replaceReenactmentModelAssetId(
+        deprecatedModelAssetId: String,
+        replacementModelAssetId: String
+    ) = Unit
     override suspend fun insertTargets(targets: List<TargetEntity>) = Unit
     override suspend fun insertScenes(scenes: List<SceneEntity>) = Unit
     override suspend fun insertBodyBlocks(blocks: List<BodyBlockEntity>) = Unit

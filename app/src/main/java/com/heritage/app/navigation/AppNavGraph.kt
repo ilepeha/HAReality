@@ -248,7 +248,11 @@ fun AppNavGraph() {
                 )
             }
             composable(HeritageRoutes.AppSettings) {
-                AppSettingsScreen(onBack = { navController.popBackStack() })
+                AppSettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenScanner = { navController.navigate(HeritageRoutes.Scanner) },
+                    onOpenDeviceReadiness = { navController.navigate(HeritageRoutes.DeviceReadiness) }
+                )
             }
             composable(HeritageRoutes.Scanner) {
                 ScannerScreen(

@@ -24,4 +24,7 @@ dependencies {
     implementation(project(":data:content"))
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.javax.inject)
+
+    testImplementation(project(":core:testing"))
+    testImplementation(libs.androidx.work.testing)
 }

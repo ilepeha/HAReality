@@ -608,6 +608,8 @@ class AppSettingsViewModel @Inject constructor(
 @Composable
 fun AppSettingsScreen(
     onBack: () -> Unit,
+    onOpenScanner: () -> Unit = {},
+    onOpenDeviceReadiness: () -> Unit = {},
     viewModel: AppSettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -717,6 +719,18 @@ fun AppSettingsScreen(
                     enabled = false,
                     supportingText = stringResource(R.string.settings_privacy_analytics_supporting)
                 )
+                OutlinedButton(
+                    onClick = onOpenScanner,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.settings_open_scanner))
+                }
+                OutlinedButton(
+                    onClick = onOpenDeviceReadiness,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.settings_open_device_readiness))
+                }
             }
         }
     }

@@ -27,7 +27,7 @@ camerax = "1.4.1"
 javaxInject = "1"
 mapsCompose = "8.3.0"
 coil = "2.7.0"
-securityCrypto = "1.1.0-alpha06"
+securityCrypto = "1.1.0"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }

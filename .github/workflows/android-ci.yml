@@ -46,6 +46,12 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Run connected tests on module (optional)
-        run: ./gradlew :feature:arviewer:connectedDebugAndroidTest --stacktrace
-        continue-on-error: true
+      - name: Run connected tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: ./gradlew :app:connectedDebugAndroidTest :feature:arviewer:connectedDebugAndroidTest --stacktrace

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,6 +41,7 @@ import com.heritage.core.designsystem.InfoCard
 import com.heritage.core.designsystem.PrimaryActionButton
 import com.heritage.core.designsystem.SecondaryActionButton
 import com.heritage.core.designsystem.SectionHeader
+import com.heritage.feature.story.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -170,7 +172,7 @@ private fun QuizBlockUI(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Quiz: ${quiz.question}",
+                text = stringResource(R.string.story_quiz_prefix, quiz.question),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -208,14 +210,20 @@ fun StoryDetailScreen(
     val uriHandler = LocalUriHandler.current
     AppScreenScaffold(verticalSpacing = 16) {
         if (state.loading) {
-            Text("Loading story...")
+            CircularProgressIndicator()
+            Text(stringResource(R.string.story_loading))
             return@AppScreenScaffold
         }
 
         val target = state.target
         val scene = state.scene
         if (target == null || scene == null) {
-            Text("This story is not available offline yet.")
+            Text(stringResource(R.string.story_unavailable))
+            SecondaryActionButton(
+                text = stringResource(R.string.story_go_back),
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
+            )
             return@AppScreenScaffold
         }
 
@@ -252,14 +260,14 @@ fun StoryDetailScreen(
             InfoCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "AI Chat",
+                        text = stringResource(R.string.story_ai_chat),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     state.aiConversation.takeLast(3).forEach { turn ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "Q: ${turn.question}",
+                                text = stringResource(R.string.story_ai_question_prefix, turn.question),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -269,7 +277,10 @@ fun StoryDetailScreen(
                             )
                             if (turn.citations.isNotEmpty()) {
                                 Text(
-                                    text = "Sources: ${turn.citations.take(2).joinToString()}",
+                                    text = stringResource(
+                                        R.string.story_ai_sources_prefix,
+                                        turn.citations.take(2).joinToString()
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -287,12 +298,12 @@ fun StoryDetailScreen(
             OutlinedTextField(
                 value = state.aiDraftQuestion,
                 onValueChange = viewModel::onAiQuestionChanged,
-                label = { Text("Ask AI about this object") },
+                label = { Text(stringResource(R.string.story_ask_ai_label)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
             PrimaryActionButton(
-                text = if (state.aiLoading) "Thinking..." else "Ask AI",
+                text = if (state.aiLoading) stringResource(R.string.story_ai_thinking) else stringResource(R.string.story_ask_ai),
                 onClick = viewModel::askCustomQuestion,
                 enabled = !state.aiLoading && state.aiDraftQuestion.isNotBlank()
             )
@@ -327,7 +338,7 @@ fun StoryDetailScreen(
         if (state.references.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "References",
+                    text = stringResource(R.string.story_references),
                     style = MaterialTheme.typography.titleSmall
                 )
                 state.references.forEach { reference ->

@@ -399,7 +399,10 @@ private fun Context.openMap(latitude: Double, longitude: Double, label: String) 
 private fun Context.openReference(url: String) {
     val uri = runCatching { Uri.parse(url.trim()) }
         .getOrNull()
-        ?.takeIf { it.scheme.equals("https", ignoreCase = true) && !it.host.isNullOrBlank() }
+        ?.takeIf {
+            it.scheme.equals("https", ignoreCase = true) &&
+                isAllowedReferenceHost(it.host.orEmpty())
+        }
         ?: return
     try {
         CustomTabsIntent.Builder().build().launchUrl(this, uri)
@@ -410,6 +413,19 @@ private fun Context.openReference(url: String) {
         }
     }
 }
+
+private fun isAllowedReferenceHost(host: String): Boolean {
+    val normalized = host.lowercase()
+    return AllowedReferenceHosts.any { allowed ->
+        normalized == allowed || normalized.endsWith(".$allowed")
+    }
+}
+
+private val AllowedReferenceHosts = setOf(
+    "collections.louvre.fr",
+    "paris-arc-de-triomphe.fr",
+    "cathedral.bg"
+)
 
 private fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

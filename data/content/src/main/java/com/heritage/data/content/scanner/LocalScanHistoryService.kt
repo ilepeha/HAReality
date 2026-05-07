@@ -1,12 +1,15 @@
 package com.heritage.data.content.scanner
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.heritage.data.content.LocalAuthRules
 import com.heritage.data.content.UserPreferencesRepository
 import com.heritage.core.model.ScanHistoryItem
@@ -18,7 +21,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,49 +30,59 @@ class LocalScanHistoryService @Inject constructor(
     @ApplicationContext context: Context,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ScanHistoryService {
-    private val dataStore: DataStore<Preferences> =
+    private val appContext = context.applicationContext
+    private val revision = MutableStateFlow(0)
+    private val secureHistoryPrefs: SharedPreferences by lazy {
+        val masterKey = MasterKey.Builder(appContext)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            appContext,
+            SECURE_SCAN_HISTORY_STORE,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
+    private val legacyDataStore: DataStore<Preferences> =
         PreferenceDataStoreFactory.create {
-            context.preferencesDataStoreFile("scan_history_store")
+            appContext.preferencesDataStoreFile("scan_history_store")
         }
 
     override val scanHistoryItems: Flow<List<ScanHistoryItem>> = combine(
-        dataStore.data,
-        userPreferencesRepository.preferences
-    ) { prefs, userPreferences ->
-        val key = userPreferences.accountEmail
+        userPreferencesRepository.preferences,
+        revision
+    ) { userPreferences, _ ->
+        val normalizedEmail = userPreferences.accountEmail
             ?.let(LocalAuthRules::normalizeEmail)
             ?.takeIf { it.isNotBlank() }
-            ?.let(::historyKeyFor)
-
-        if (key == null) {
+        if (normalizedEmail == null) {
             emptyList()
         } else {
-            decodeScanHistory(prefs[key] ?: prefs[Keys.LegacyScanHistoryRaw])
+            decodeScanHistory(readOrMigrateRawHistory(normalizedEmail))
                 .sortedByDescending { it.scannedAt }
         }
     }
 
     override suspend fun addScanHistoryItem(item: ScanHistoryItem) {
         runCatching {
-            val key = currentAccountHistoryKey() ?: return@runCatching
-            dataStore.edit { prefs ->
-                val current = decodeScanHistory(prefs[key] ?: prefs[Keys.LegacyScanHistoryRaw])
-                val normalized = item.normalizeForStorage()
-                if (isDuplicateRecentScan(normalized, current, DEDUPLICATION_WINDOW_MS)) return@edit
-                val updated = (listOf(normalized) + current)
-                    .sortedByDescending { it.scannedAt }
-                    .take(MAX_ITEMS)
-                prefs[key] = encodeScanHistory(updated)
-                prefs.remove(Keys.LegacyScanHistoryRaw)
-            }
+            val normalizedEmail = currentAccountEmail() ?: return@runCatching
+            val key = historyKeyFor(normalizedEmail)
+            val current = decodeScanHistory(readOrMigrateRawHistory(normalizedEmail))
+            val normalized = item.normalizeForStorage()
+            if (isDuplicateRecentScan(normalized, current, DEDUPLICATION_WINDOW_MS)) return@runCatching
+            val updated = (listOf(normalized) + current)
+                .sortedByDescending { it.scannedAt }
+                .take(MAX_ITEMS)
+            secureHistoryPrefs.edit().putString(key, encodeScanHistory(updated)).apply()
+            revision.value += 1
         }
     }
 
     override suspend fun getScanHistoryItems(): List<ScanHistoryItem> =
         runCatching {
-            val key = currentAccountHistoryKey() ?: return@runCatching emptyList()
-            val prefs = dataStore.data.first()
-            decodeScanHistory(prefs[key] ?: prefs[Keys.LegacyScanHistoryRaw])
+            val normalizedEmail = currentAccountEmail() ?: return@runCatching emptyList()
+            decodeScanHistory(readOrMigrateRawHistory(normalizedEmail))
                 .sortedByDescending { it.scannedAt }
         }.getOrDefault(emptyList())
 
@@ -78,43 +91,67 @@ class LocalScanHistoryService @Inject constructor(
 
     override suspend fun clearScanHistory() {
         runCatching {
-            val key = currentAccountHistoryKey() ?: return@runCatching
-            dataStore.edit { prefs ->
-                prefs.remove(key)
-                prefs.remove(Keys.LegacyScanHistoryRaw)
-            }
+            val normalizedEmail = currentAccountEmail() ?: return@runCatching
+            secureHistoryPrefs.edit()
+                .remove(historyKeyFor(normalizedEmail))
+                .apply()
+            clearLegacyHistory(normalizedEmail)
+            revision.value += 1
         }
     }
 
     override suspend fun removeScanHistoryItem(id: String) {
         runCatching {
-            val key = currentAccountHistoryKey() ?: return@runCatching
-            dataStore.edit { prefs ->
-                val updated = decodeScanHistory(prefs[key] ?: prefs[Keys.LegacyScanHistoryRaw]).filterNot { it.id == id }
-                prefs[key] = encodeScanHistory(updated)
-                prefs.remove(Keys.LegacyScanHistoryRaw)
-            }
+            val normalizedEmail = currentAccountEmail() ?: return@runCatching
+            val key = historyKeyFor(normalizedEmail)
+            val updated = decodeScanHistory(readOrMigrateRawHistory(normalizedEmail)).filterNot { it.id == id }
+            secureHistoryPrefs.edit()
+                .putString(key, encodeScanHistory(updated))
+                .apply()
+            revision.value += 1
         }
     }
 
     override suspend fun updateScanHistoryItem(id: String, updates: ScanHistoryItem) {
         runCatching {
-            val key = currentAccountHistoryKey() ?: return@runCatching
-            dataStore.edit { prefs ->
-                val updatedItems = decodeScanHistory(prefs[key] ?: prefs[Keys.LegacyScanHistoryRaw]).map { existing ->
-                    if (existing.id == id) updates.copy(id = id).normalizeForStorage() else existing
-                }
-                prefs[key] = encodeScanHistory(updatedItems)
-                prefs.remove(Keys.LegacyScanHistoryRaw)
+            val normalizedEmail = currentAccountEmail() ?: return@runCatching
+            val key = historyKeyFor(normalizedEmail)
+            val updatedItems = decodeScanHistory(readOrMigrateRawHistory(normalizedEmail)).map { existing ->
+                if (existing.id == id) updates.copy(id = id).normalizeForStorage() else existing
             }
+            secureHistoryPrefs.edit()
+                .putString(key, encodeScanHistory(updatedItems))
+                .apply()
+            revision.value += 1
         }
     }
 
-    private suspend fun currentAccountHistoryKey(): Preferences.Key<String>? =
+    private suspend fun currentAccountEmail(): String? =
         userPreferencesRepository.currentAccountEmail()
             ?.let(LocalAuthRules::normalizeEmail)
             ?.takeIf { it.isNotBlank() }
-            ?.let(::historyKeyFor)
+
+    private suspend fun readOrMigrateRawHistory(normalizedEmail: String): String {
+        val key = historyKeyFor(normalizedEmail)
+        secureHistoryPrefs.getString(key, null)?.let { return it }
+
+        val legacyPrefs = legacyDataStore.data.first()
+        val migrated = legacyPrefs[legacyHistoryKeyFor(normalizedEmail)] ?: legacyPrefs[Keys.LegacyScanHistoryRaw]
+        if (!migrated.isNullOrBlank()) {
+            secureHistoryPrefs.edit().putString(key, migrated).apply()
+            clearLegacyHistory(normalizedEmail)
+            revision.value += 1
+            return migrated
+        }
+        return ""
+    }
+
+    private suspend fun clearLegacyHistory(normalizedEmail: String) {
+        legacyDataStore.edit { prefs ->
+            prefs.remove(legacyHistoryKeyFor(normalizedEmail))
+            prefs.remove(Keys.LegacyScanHistoryRaw)
+        }
+    }
 
     private fun decodeScanHistory(raw: String?): List<ScanHistoryItem> {
         if (raw.isNullOrBlank()) return emptyList()
@@ -212,8 +249,11 @@ class LocalScanHistoryService @Inject constructor(
         val LegacyScanHistoryRaw = stringPreferencesKey("history_in_areality_scan_history")
     }
 
-    private fun historyKeyFor(normalizedEmail: String): Preferences.Key<String> =
-        stringPreferencesKey("history_in_areality_scan_history_${safeAccountSuffix(normalizedEmail)}")
+    private fun historyKeyFor(normalizedEmail: String): String =
+        "history_in_areality_scan_history_${safeAccountSuffix(normalizedEmail)}"
+
+    private fun legacyHistoryKeyFor(normalizedEmail: String): Preferences.Key<String> =
+        stringPreferencesKey(historyKeyFor(normalizedEmail))
 
     private fun safeAccountSuffix(normalizedEmail: String): String =
         normalizedEmail.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
@@ -221,5 +261,6 @@ class LocalScanHistoryService @Inject constructor(
     private companion object {
         const val MAX_ITEMS = 500
         const val DEDUPLICATION_WINDOW_MS = 20_000L
+        const val SECURE_SCAN_HISTORY_STORE = "heritage_secure_scan_history"
     }
 }

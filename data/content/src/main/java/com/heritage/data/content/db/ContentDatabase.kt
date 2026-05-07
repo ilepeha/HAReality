@@ -14,7 +14,7 @@ import androidx.room.RoomDatabase
         AppActionEntity::class,
         ReenactmentConfigEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class ContentDatabase : RoomDatabase() {

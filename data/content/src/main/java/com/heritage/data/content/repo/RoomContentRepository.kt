@@ -119,21 +119,41 @@ class RoomContentRepository @Inject constructor(
     override suspend fun ensureSeeded() {
         seedMutex.withLock {
             if (seeded) return
-            if (dao.targetCount() > 0) {
+            dao.cleanupDeprecatedSeedData(
+                deprecatedMediaAssetIds = listOf(SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID),
+                deprecatedModelAssetId = SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID,
+                replacementModelAssetId = SeedData.CIVIC_GUIDE_MODEL_ASSET_ID
+            )
+            if (isSeedDataComplete()) {
                 seeded = true
                 return
             }
-            dao.insertTargets(SeedData.targets)
-            dao.insertRecognitionRules(SeedData.recognitionRules)
-            dao.insertScenes(SeedData.scenes)
-            dao.insertBodyBlocks(SeedData.bodyBlocks)
-            dao.insertMediaAssets(SeedData.mediaAssets)
-            dao.insertExternalReferences(SeedData.externalReferences)
-            dao.insertActions(SeedData.actions)
-            dao.insertReenactmentConfigs(SeedData.reenactmentConfigs)
+            dao.insertSeedData(
+                targets = SeedData.targets,
+                recognitionRules = SeedData.recognitionRules,
+                scenes = SeedData.scenes,
+                bodyBlocks = SeedData.bodyBlocks,
+                mediaAssets = SeedData.mediaAssets,
+                externalReferences = SeedData.externalReferences,
+                actions = SeedData.actions,
+                reenactmentConfigs = SeedData.reenactmentConfigs,
+                deprecatedMediaAssetIds = listOf(SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID),
+                deprecatedModelAssetId = SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID,
+                replacementModelAssetId = SeedData.CIVIC_GUIDE_MODEL_ASSET_ID
+            )
             seeded = true
         }
     }
+
+    private suspend fun isSeedDataComplete(): Boolean =
+        dao.targetCountByIds(SeedData.targets.map { it.id }) == SeedData.targets.size &&
+            dao.recognitionRuleCountByIds(SeedData.recognitionRules.map { it.id }) == SeedData.recognitionRules.size &&
+            dao.sceneCountByIds(SeedData.scenes.map { it.id }) == SeedData.scenes.size &&
+            dao.bodyBlockCountByIds(SeedData.bodyBlocks.map { it.id }) == SeedData.bodyBlocks.size &&
+            dao.mediaAssetCountByIds(SeedData.mediaAssets.map { it.id }) == SeedData.mediaAssets.size &&
+            dao.externalReferenceCountByIds(SeedData.externalReferences.map { it.id }) == SeedData.externalReferences.size &&
+            dao.actionCountByIds(SeedData.actions.map { it.id }) == SeedData.actions.size &&
+            dao.reenactmentConfigCountByIds(SeedData.reenactmentConfigs.map { it.id }) == SeedData.reenactmentConfigs.size
 }
 
 private fun String.unpack(): List<String> =

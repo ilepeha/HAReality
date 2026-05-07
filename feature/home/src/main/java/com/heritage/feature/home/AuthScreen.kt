@@ -28,9 +28,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -121,7 +123,7 @@ fun AuthScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var passwordVisible by remember { mutableStateOf(false) }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.loading, state.hasSession) {
         if (!state.loading && state.hasSession) {
@@ -133,7 +135,7 @@ fun AuthScreen(
         AuthFlowBackground {
             AuthScrollableScreenColumn {
                 Text(
-                    text = "Loading…",
+                    text = stringResource(R.string.auth_loading),
                     style = MaterialTheme.typography.bodyLarge,
                     color = homeSecondaryTextColor(),
                     modifier = Modifier.fillMaxWidth()
@@ -165,8 +167,8 @@ fun AuthScreen(
                 PremiumAuthOutlinedTextField(
                     value = state.emailInput,
                     onValueChange = viewModel::onEmailChanged,
-                    label = { Text("Email") },
-                    placeholder = { Text("you@example.com") },
+                    label = { Text(stringResource(R.string.auth_email_label)) },
+                    placeholder = { Text(stringResource(R.string.auth_email_placeholder)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.submitting
@@ -175,7 +177,7 @@ fun AuthScreen(
                 PremiumAuthOutlinedTextField(
                     value = state.passwordInput,
                     onValueChange = viewModel::onPasswordChanged,
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.auth_password_label)) },
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
@@ -188,7 +190,11 @@ fun AuthScreen(
                         ) {
                             Icon(
                                 imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                                contentDescription = if (passwordVisible) {
+                                    stringResource(R.string.auth_cd_hide_password)
+                                } else {
+                                    stringResource(R.string.auth_cd_show_password)
+                                }
                             )
                         }
                     },
@@ -210,7 +216,11 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 SageAuthPrimaryButton(
-                    text = if (state.submitting) "Signing in…" else "Log In",
+                    text = if (state.submitting) {
+                        stringResource(R.string.auth_signing_in)
+                    } else {
+                        stringResource(R.string.auth_log_in)
+                    },
                     onClick = { viewModel.login(onAuthenticated) },
                     enabled = !state.submitting
                 )
@@ -223,7 +233,7 @@ fun AuthScreen(
                     colors = ButtonDefaults.textButtonColors(contentColor = sage)
                 ) {
                     Text(
-                        text = "Create account",
+                        text = stringResource(R.string.auth_create_account),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium
                     )

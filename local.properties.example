@@ -5,6 +5,3 @@ sdk.dir=/absolute/path/to/Android/sdk
 ## secrets.properties example:
 ARCORE_API_KEY=
 MAPS_API_KEY=
-GEMINI_API_KEY=
-GEMINI_MODEL=
-DEBUG_GEMINI_ENABLED=false

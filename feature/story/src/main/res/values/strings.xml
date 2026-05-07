@@ -1,0 +1,13 @@
+<resources>
+    <string name="story_loading">Loading story…</string>
+    <string name="story_unavailable">This story is not available offline yet.</string>
+    <string name="story_go_back">Go back</string>
+    <string name="story_ai_chat">AI Chat</string>
+    <string name="story_ai_question_prefix">Q: %1$s</string>
+    <string name="story_ai_sources_prefix">Sources: %1$s</string>
+    <string name="story_ask_ai_label">Ask AI about this object</string>
+    <string name="story_ai_thinking">Thinking…</string>
+    <string name="story_ask_ai">Ask AI</string>
+    <string name="story_references">References</string>
+    <string name="story_quiz_prefix">Quiz: %1$s</string>
+</resources>

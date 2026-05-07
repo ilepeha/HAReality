@@ -95,6 +95,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
@@ -298,15 +299,15 @@ fun GlobalSearchScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SecondaryScreenHeader(
-                title = "Global Search",
-                subtitle = "Search authored targets, settings, history, and app features.",
+                title = stringResource(R.string.global_search_title),
+                subtitle = stringResource(R.string.global_search_subtitle),
                 onBack = onBack
             )
             PremiumAuthOutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::onQueryChanged,
-                label = { Text("Search") },
-                placeholder = { Text("Search landmarks, settings, history...") },
+                label = { Text(stringResource(R.string.global_search_field_label)) },
+                placeholder = { Text(stringResource(R.string.global_search_field_placeholder)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Search,
@@ -318,7 +319,7 @@ fun GlobalSearchScreen(
             )
             if (state.query.isBlank()) {
                 Text(
-                    text = "Suggestions",
+                    text = stringResource(R.string.global_search_suggestions),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = homePrimaryTextColor()
@@ -336,7 +337,7 @@ fun GlobalSearchScreen(
                 HeritageSectionCard {
                     Text("No results found.", color = homeSecondaryTextColor())
                     Text(
-                        "Try an authored target name, camera, AR, map, chat, settings, or history.",
+                        stringResource(R.string.global_search_empty_hint),
                         color = homeSecondaryTextColor()
                     )
                 }
@@ -392,7 +393,7 @@ private fun GlobalSearchResultCard(
             val targetId = result.targetId
             if (targetId != null) {
                 SageAuthPrimaryButton(
-                    text = "Open story",
+                    text = stringResource(R.string.global_search_open_story),
                     enabled = true,
                     onClick = { onOpenStory(targetId) },
                     modifier = Modifier.weight(1f)
@@ -400,10 +401,10 @@ private fun GlobalSearchResultCard(
                 OutlinedButton(
                     onClick = { onOpenAr(targetId) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Open AR") }
+                ) { Text(stringResource(R.string.global_search_open_ar)) }
             } else {
                 SageAuthPrimaryButton(
-                    text = "Open",
+                    text = stringResource(R.string.global_search_open),
                     enabled = true,
                     onClick = {
                         when (result.destination) {

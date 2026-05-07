@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name">History in AReality</string>
     <string name="settings_title">App Settings</string>
     <string name="settings_subtitle">Manage app-level preferences</string>
     <string name="settings_theme_title">Theme</string>
@@ -22,6 +23,8 @@
     <string name="settings_value_unavailable">Unavailable</string>
 
     <string name="settings_privacy_analytics_supporting">Analytics collection is not active in this build.</string>
+    <string name="settings_open_scanner">Open full scanner</string>
+    <string name="settings_open_device_readiness">Open device readiness</string>
 
     <string name="camera_ar_loading_model">Loading %1$s...</string>
     <string name="camera_ar_saved_to_history">Saved to Interaction History</string>
@@ -44,4 +47,39 @@
     <string name="camera_ar_object_recognition_error">Object recognition error</string>
     <string name="camera_ar_object_recognition_unavailable">Object recognition unavailable</string>
     <string name="camera_ar_dismiss">Dismiss</string>
+
+    <string name="home_cd_open_search">Open search</string>
+    <string name="home_cd_open_app_settings">Open app settings</string>
+    <string name="home_nav_home">Home</string>
+    <string name="home_nav_chat">Chat</string>
+    <string name="home_nav_camera">Camera</string>
+    <string name="home_nav_history">History</string>
+    <string name="home_nav_account">Account</string>
+    <string name="home_view_all">View all →</string>
+    <string name="home_view_map">View map →</string>
+    <string name="home_world_archive_label">WORLD ARCHIVE</string>
+    <string name="home_explore_title">Explore iconic places</string>
+    <string name="home_explore_subtitle">Discover stories behind the most recognizable places on Earth.</string>
+    <string name="home_nearby_title">Places nearby</string>
+    <string name="home_nearby_subtitle">Preview landmarks around your current area</string>
+
+    <string name="auth_loading">Loading…</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_email_placeholder">you@example.com</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_cd_hide_password">Hide password</string>
+    <string name="auth_cd_show_password">Show password</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_log_in">Log In</string>
+    <string name="auth_create_account">Create account</string>
+
+    <string name="global_search_title">Global Search</string>
+    <string name="global_search_subtitle">Search authored targets, settings, history, and app features.</string>
+    <string name="global_search_field_label">Search</string>
+    <string name="global_search_field_placeholder">Search landmarks, settings, history...</string>
+    <string name="global_search_suggestions">Suggestions</string>
+    <string name="global_search_empty_hint">Try an authored target name, camera, AR, map, chat, settings, or history.</string>
+    <string name="global_search_open_story">Open story</string>
+    <string name="global_search_open_ar">Open AR</string>
+    <string name="global_search_open">Open</string>
 </resources>

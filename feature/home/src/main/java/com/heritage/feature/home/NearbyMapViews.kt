@@ -28,6 +28,11 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 data class NearbyPlace(
     val id: String,
@@ -62,10 +67,23 @@ fun nearbyPlaces(
     radiusKm: Double,
     maxItems: Int? = null
 ): List<NearbyPlace> {
-    val referenceLat = location?.latitude ?: 43.2141
-    val referenceLon = location?.longitude ?: 27.9147
+    val reference = location ?: return emptyList()
+    return nearbyPlacesForCoordinates(
+        latitude = reference.latitude,
+        longitude = reference.longitude,
+        radiusKm = radiusKm,
+        maxItems = maxItems
+    )
+}
+
+internal fun nearbyPlacesForCoordinates(
+    latitude: Double,
+    longitude: Double,
+    radiusKm: Double,
+    maxItems: Int? = null
+): List<NearbyPlace> {
     val nearby = varnaLandmarks.map { seed ->
-        val distanceKm = distanceKm(referenceLat, referenceLon, seed.latLng.latitude, seed.latLng.longitude)
+        val distanceKm = distanceKm(latitude, longitude, seed.latLng.latitude, seed.latLng.longitude)
         Triple(seed, distanceKm, formatDistance(distanceKm))
     }
         .filter { (_, km, _) -> km <= radiusKm }
@@ -85,9 +103,15 @@ fun nearbyPlaces(
 }
 
 private fun distanceKm(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): Double {
-    val distance = FloatArray(1)
-    Location.distanceBetween(fromLat, fromLon, toLat, toLon, distance)
-    return distance[0] / 1000.0
+    val earthRadiusKm = 6371.0088
+    val fromLatRad = Math.toRadians(fromLat)
+    val toLatRad = Math.toRadians(toLat)
+    val deltaLatRad = Math.toRadians(toLat - fromLat)
+    val deltaLonRad = Math.toRadians(toLon - fromLon)
+    val a = sin(deltaLatRad / 2) * sin(deltaLatRad / 2) +
+        cos(fromLatRad) * cos(toLatRad) * sin(deltaLonRad / 2) * sin(deltaLonRad / 2)
+    val c = 2 * asin(min(1.0, sqrt(a)))
+    return earthRadiusKm * c
 }
 
 private fun formatDistance(km: Double): String {
@@ -157,6 +181,14 @@ fun NearbyPlacesGoogleMap(
     if (!hasLocationPermission && places.isEmpty()) {
         NearbyMapUnavailableFallback(
             message = "Location access is needed to show nearby places.",
+            modifier = modifier
+        )
+        return
+    }
+
+    if (location == null && places.isEmpty()) {
+        NearbyMapUnavailableFallback(
+            message = "Waiting for a recent location fix to show nearby places.",
             modifier = modifier
         )
         return

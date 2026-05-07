@@ -12,6 +12,7 @@ import com.heritage.data.content.db.ContentDao
 import com.heritage.data.content.db.ContentDatabase
 import com.heritage.data.content.repo.DomainContentRepositoryAdapter
 import com.heritage.data.content.repo.RoomContentRepository
+import com.heritage.data.content.seed.SeedData
 import com.heritage.data.content.scanner.ArCatalogService
 import com.heritage.data.content.scanner.LocalArCatalogService
 import com.heritage.data.content.scanner.LocalScanHistoryService
@@ -182,15 +183,41 @@ object ContentDatabaseModule {
         }
     }
 
+    private val Migration5To6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                UPDATE reenactment_configs
+                SET modelAssetIds = REPLACE(modelAssetIds, '${SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID}', '${SeedData.CIVIC_GUIDE_MODEL_ASSET_ID}')
+                WHERE modelAssetIds LIKE '%${SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID}%'
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                DELETE FROM media_assets
+                WHERE id = '${SeedData.DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID}'
+                """.trimIndent()
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideContentDatabase(@ApplicationContext context: Context): ContentDatabase =
         Room.databaseBuilder(context, ContentDatabase::class.java, "heritage_content.db")
-            .addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5)
+            .addMigrations(*contentMigrations())
             .build()
 
     @Provides
     fun provideContentDao(database: ContentDatabase): ContentDao = database.dao()
+
+    internal fun contentMigrations(): Array<Migration> = arrayOf(
+        Migration1To2,
+        Migration2To3,
+        Migration3To4,
+        Migration4To5,
+        Migration5To6
+    )
 }
 
 @Module

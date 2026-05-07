@@ -161,19 +161,9 @@ The app still builds without this property, but the Device Readiness screen will
 
 Without this property, the map areas show a short setup hint instead of map tiles.
 
-7. For **debug-only Chat** answers via Google Gemini, keep the production/release path disabled and enable the local developer path explicitly:
+7. Run `:app` on a physical ARCore-capable Android device for camera, Augmented Images, hit-test placement, and geospatial testing.
 
-```properties
-GEMINI_API_KEY=your_new_debug_key
-GEMINI_MODEL=gemini-1.5-flash
-DEBUG_GEMINI_ENABLED=true
-```
-
-or pass `-PHERITAGE_GEMINI_API_KEY=... -PHERITAGE_DEBUG_GEMINI_ENABLED=true` to Gradle. Release builds always receive an empty Gemini key from `feature:home`, so production AI should be added through the target-scoped `domain:story:ai` provider or a backend proxy rather than a client-embedded key.
-
-8. Run `:app` on a physical ARCore-capable Android device for camera, Augmented Images, hit-test placement, and geospatial testing.
-
-9. Open **Readiness** from the home screen before testing outdoors. It checks ARCore runtime availability, camera permission, fine-location permission, network availability, the Geospatial API key manifest entry, and whether the sample Augmented Image database is bundled.
+8. Open **Readiness** from the home screen before testing outdoors. It checks ARCore runtime availability, camera permission, fine-location permission, network availability, the Geospatial API key manifest entry, and whether the sample Augmented Image database is bundled.
 
 Unsupported devices can still browse the Room-backed catalogue and open non-AR story details.
 
@@ -284,7 +274,7 @@ Flow:
 Character scenes are driven by `ReenactmentConfigEntity` and parsed by `ParseReenactmentTimelineUseCase`.
 
 The Sofia sample uses:
-- `model_civic_guide_glb` as the future GLB hook point.
+- `model_the_kiss_relief_obj` as the bundled living-history model asset.
 - Animation clips: `idle`, `gesture_left`, `point_to_facade`.
 - Timeline rows shaped as `offsetMs:animationClipId:narrationAssetId:caption`.
 - `DepthWhenAvailable` occlusion and a configurable safety radius.
@@ -302,6 +292,10 @@ Metadata remains in Room. Assets use `AssetDownloadRepository`:
 - Bundled `asset:///` audio, text, and transcript assets are considered offline. The milestone build includes `asset:///audio/sample-guide.wav` and `asset:///transcripts/nevsky-en-gb.txt` so the Listen path and story transcript path can be smoke-tested without a CDN.
 
 Play Asset Delivery is represented by `PlayAssetDeliveryStrategy` only as an optional future path for large asset packs.
+
+## AI Enrichment
+
+The in-app Chat surface uses a local, deterministic assistant for app help. Production AI must be connected through a target-scoped domain provider or backend proxy; provider API keys are not embedded into Android client builds.
 
 ## AI Enrichment
 

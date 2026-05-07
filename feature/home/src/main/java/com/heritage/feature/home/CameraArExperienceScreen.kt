@@ -1648,10 +1648,21 @@ private fun ArModelViewerOverlay(
         item.supportsAR &&
         (!item.androidSceneViewerUrl.isNullOrBlank() || item.arModelUrl.orEmpty().startsWith("https://"))
     val inAppArAvailable = item.canUseInAppArModel()
+    val safeViewerModelUrl = remember(item.id, item.modelUrl) {
+        safeModelViewerUrl(item.modelUrl.orEmpty())?.toString()
+    }
     var isLoading by remember(item.id) { mutableStateOf(true) }
     var hasViewerError by remember(item.id) { mutableStateOf(false) }
     var errorMessage by remember(item.id) { mutableStateOf<String?>(null) }
     var hasReportedSuccess by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id, safeViewerModelUrl) {
+        if (safeViewerModelUrl == null) {
+            isLoading = false
+            hasViewerError = true
+            errorMessage = "This model source is not allowed."
+            onModelLoadFailed("This model source is not allowed.")
+        }
+    }
     LaunchedEffect(item.id) {
         kotlinx.coroutines.delay(12_000L)
         if (isLoading && !hasViewerError) {
@@ -1708,12 +1719,13 @@ private fun ArModelViewerOverlay(
                     }
                 }
 
-                AndroidView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    factory = { androidContext ->
-                        WebView(androidContext).apply {
+                if (safeViewerModelUrl != null) {
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        factory = { androidContext ->
+                            WebView(androidContext).apply {
                             webViewHolder[0] = this
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
@@ -1782,27 +1794,43 @@ private fun ArModelViewerOverlay(
                                     }
                                 }
                             }
-                            loadDataWithBaseURL(
-                                "https://modelviewer.dev/",
-                                buildModelViewerHtml(item, item.modelUrl.orEmpty()),
-                                "text/html",
-                                "utf-8",
-                                null
-                            )
+                                loadDataWithBaseURL(
+                                    "https://modelviewer.dev/",
+                                    buildModelViewerHtml(item, safeViewerModelUrl),
+                                    "text/html",
+                                    "utf-8",
+                                    null
+                                )
+                            }
+                        },
+                        update = { webView ->
+                            if (webView.url == null) {
+                                webView.loadDataWithBaseURL(
+                                    "https://modelviewer.dev/",
+                                    buildModelViewerHtml(item, safeViewerModelUrl),
+                                    "text/html",
+                                    "utf-8",
+                                    null
+                                )
+                            }
                         }
-                    },
-                    update = { webView ->
-                        if (webView.url == null) {
-                            webView.loadDataWithBaseURL(
-                                "https://modelviewer.dev/",
-                                buildModelViewerHtml(item, item.modelUrl.orEmpty()),
-                                "text/html",
-                                "utf-8",
-                                null
-                            )
-                        }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "This model source is not allowed.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF7A3E33),
+                            modifier = Modifier.padding(16.dp),
+                            textAlign = TextAlign.Center
+                        )
                     }
-                )
+                }
 
                 if (isLoading) {
                     Text(

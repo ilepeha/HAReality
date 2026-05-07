@@ -22,9 +22,13 @@ import java.net.URL
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,11 +68,11 @@ class CdnAssetDownloadRepository @Inject constructor(
         if (!isAllowedRemoteAssetUri(asset.uri)) {
             return update(asset.id, AssetAvailability.Failed, message = "Asset URI is not in the allowlist")
         }
-        if (asset.downloadPolicy == DownloadPolicy.Prefetch && asset.checksum.isNullOrBlank()) {
+        if (asset.checksum.isNullOrBlank()) {
             return update(
                 asset.id,
                 AssetAvailability.ChecksumMismatch,
-                message = "Prefetch assets require a SHA-256 checksum"
+                message = "Remote assets require a SHA-256 checksum"
             )
         }
 
@@ -81,42 +85,67 @@ class CdnAssetDownloadRepository @Inject constructor(
 
         var connection: java.net.URLConnection? = null
         return try {
-            val activeConnection = URL(asset.uri).openConnection().apply {
-                connectTimeout = CONNECT_TIMEOUT_MILLIS
-                readTimeout = READ_TIMEOUT_MILLIS
-            }
-            connection = activeConnection
-            val append = prepareConnection(activeConnection, partial, existingBytes).also { shouldAppend ->
-                if (!shouldAppend && existingBytes > 0) existingBytes = 0L
-            }
-            val totalBytes = activeConnection.contentLengthLong
-                .takeIf { it > 0 }
-                ?.let { length -> if (append) length + existingBytes else length }
+            withContext(Dispatchers.IO) {
+                val prepared = openValidatedConnection(asset.uri, partial, existingBytes)
+                val activeConnection = prepared.connection
+                connection = activeConnection
+                val append = prepared.append.also { shouldAppend ->
+                    if (!shouldAppend && existingBytes > 0) existingBytes = 0L
+                }
+                val totalBytes = activeConnection.contentLengthLong
+                    .takeIf { it > 0 }
+                    ?.let { length -> if (append) length + existingBytes else length }
+                if ((totalBytes ?: 0L) > MAX_ASSET_BYTES) {
+                    partial.delete()
+                    error("Asset exceeds max allowed size")
+                }
 
-            activeConnection.getInputStream().use { input ->
-                FileOutputStream(partial, append).buffered().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var downloaded = existingBytes
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        update(asset.id, AssetAvailability.Downloading, downloaded, totalBytes)
+                activeConnection.getInputStream().buffered().use { input ->
+                    FileOutputStream(partial, append).buffered().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var downloaded = existingBytes
+                        var lastPersistedBytes = existingBytes
+                        var lastPersistedAt = System.currentTimeMillis()
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            if (downloaded > MAX_ASSET_BYTES) {
+                                partial.delete()
+                                error("Asset exceeds max allowed size")
+                            }
+                            val now = System.currentTimeMillis()
+                            val shouldPersist = downloaded - lastPersistedBytes >= PROGRESS_PERSIST_INTERVAL_BYTES ||
+                                now - lastPersistedAt >= PROGRESS_PERSIST_INTERVAL_MILLIS
+                            update(
+                                asset.id,
+                                AssetAvailability.Downloading,
+                                downloaded,
+                                totalBytes,
+                                persist = shouldPersist
+                            )
+                            if (shouldPersist) {
+                                lastPersistedBytes = downloaded
+                                lastPersistedAt = now
+                            }
+                        }
                     }
                 }
-            }
 
-            if (!checksumMatches(partial, asset.checksum)) {
-                partial.delete()
-                update(asset.id, AssetAvailability.ChecksumMismatch, message = "Checksum validation failed")
-            } else {
-                if (destination.exists()) destination.delete()
-                check(partial.renameTo(destination)) { "Could not move completed asset into cache" }
-                update(asset.id, AssetAvailability.AvailableOffline, bytes = destination.length(), total = destination.length())
+                if (!checksumMatches(partial, asset.checksum)) {
+                    partial.delete()
+                    update(asset.id, AssetAvailability.ChecksumMismatch, message = "Checksum validation failed")
+                } else {
+                    if (destination.exists()) destination.delete()
+                    check(partial.renameTo(destination)) { "Could not move completed asset into cache" }
+                    update(asset.id, AssetAvailability.AvailableOffline, bytes = destination.length(), total = destination.length())
+                }
             }
         } catch (error: Exception) {
-            update(asset.id, AssetAvailability.Failed, bytes = existingBytes, message = error.message)
+            val safeMessage = error::class.simpleName ?: "Download failed"
+            update(asset.id, AssetAvailability.Failed, bytes = existingBytes, message = safeMessage)
         } finally {
             (connection as? HttpURLConnection)?.disconnect()
         }
@@ -141,7 +170,8 @@ class CdnAssetDownloadRepository @Inject constructor(
         availability: AssetAvailability,
         bytes: Long = state.value[assetId]?.bytesDownloaded ?: 0L,
         total: Long? = state.value[assetId]?.totalBytes,
-        message: String? = null
+        message: String? = null,
+        persist: Boolean = true
     ): AssetCacheState {
         val next = AssetCacheState(
             assetId = assetId,
@@ -153,7 +183,7 @@ class CdnAssetDownloadRepository @Inject constructor(
         )
         val updated = state.value + (assetId to next)
         state.value = updated
-        persistStates(updated)
+        if (persist) persistStates(updated)
         return next
     }
 
@@ -229,18 +259,11 @@ class CdnAssetDownloadRepository @Inject constructor(
     }
 
     private fun prepareConnection(
-        connection: java.net.URLConnection,
+        connection: HttpURLConnection,
         partial: File,
-        existingBytes: Long
+        existingBytes: Long,
+        responseCode: Int
     ): Boolean {
-        if (connection !is HttpURLConnection) {
-            if (existingBytes > 0) partial.delete()
-            return false
-        }
-
-        if (existingBytes > 0) connection.setRequestProperty("Range", "bytes=$existingBytes-")
-        connection.connect()
-        val responseCode = connection.responseCode
         if (responseCode >= 400) error("CDN returned HTTP $responseCode")
         return when {
             existingBytes <= 0 -> false
@@ -253,12 +276,51 @@ class CdnAssetDownloadRepository @Inject constructor(
         }
     }
 
+    private fun openValidatedConnection(rawUri: String, partial: File, existingBytes: Long): PreparedConnection {
+        var currentUrl = URL(rawUri)
+        var redirects = 0
+        while (true) {
+            require(isAllowedRemoteHost(currentUrl.host)) {
+                "Asset redirect target is not in the allowlist"
+            }
+            val http = (currentUrl.openConnection() as? HttpURLConnection)?.apply {
+                connectTimeout = CONNECT_TIMEOUT_MILLIS
+                readTimeout = READ_TIMEOUT_MILLIS
+                instanceFollowRedirects = false
+                if (existingBytes > 0) setRequestProperty("Range", "bytes=$existingBytes-")
+            } ?: error("Only HTTP(S) connections are supported")
+
+            http.connect()
+            val responseCode = http.responseCode
+            val redirect = responseCode in HttpURLConnection.HTTP_MULT_CHOICE..HttpURLConnection.HTTP_SEE_OTHER ||
+                responseCode == 307 ||
+                responseCode == 308
+            if (redirect) {
+                if (redirects >= MAX_REDIRECTS) {
+                    http.disconnect()
+                    error("Too many redirects while downloading asset")
+                }
+                val location = http.getHeaderField("Location")
+                http.disconnect()
+                if (location.isNullOrBlank()) error("Redirect response missing Location header")
+                currentUrl = URL(currentUrl, location)
+                redirects += 1
+                continue
+            }
+            val append = prepareConnection(http, partial, existingBytes, responseCode)
+            return PreparedConnection(connection = http, append = append)
+        }
+    }
+
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 15_000
         const val READ_TIMEOUT_MILLIS = 30_000
         const val STATE_FILE_NAME = ".asset_cache_state.json"
+        const val PROGRESS_PERSIST_INTERVAL_BYTES = 256 * 1024L
+        const val PROGRESS_PERSIST_INTERVAL_MILLIS = 1_000L
+        const val MAX_REDIRECTS = 5
+        const val MAX_ASSET_BYTES = 200L * 1024L * 1024L
         private val AllowedRemoteHosts = setOf(
-            "cdn.example.org",
             "storage.googleapis.com",
             "firebasestorage.googleapis.com"
         )
@@ -269,8 +331,15 @@ class CdnAssetDownloadRepository @Inject constructor(
         if (!uri.scheme.equals("https", ignoreCase = true)) return false
         val host = uri.host?.lowercase().orEmpty()
         if (host.isBlank()) return false
-        return host in AllowedRemoteHosts
+        return isAllowedRemoteHost(host)
     }
+
+    private fun isAllowedRemoteHost(host: String): Boolean = host.lowercase() in AllowedRemoteHosts
+
+    private data class PreparedConnection(
+        val connection: HttpURLConnection,
+        val append: Boolean
+    )
 }
 
 @HiltWorker
@@ -284,10 +353,10 @@ class AssetDownloadWorker @AssistedInject constructor(
         setProgress(asset.progressData(AssetAvailability.Downloading))
         val result = repository.download(asset)
         setProgress(asset.progressData(result.availability, result.message))
-        return when (result.availability) {
-            AssetAvailability.AvailableOffline -> Result.success()
-            AssetAvailability.ChecksumMismatch -> Result.failure()
-            else -> Result.retry()
+        return when (mapAvailabilityToOutcome(result.availability)) {
+            WorkerOutcome.Success -> Result.success()
+            WorkerOutcome.Failure -> Result.failure()
+            WorkerOutcome.Retry -> Result.retry()
         }
     }
 
@@ -303,6 +372,17 @@ class AssetDownloadWorker @AssistedInject constructor(
         const val KEY_POLICY = "asset_policy"
         const val KEY_AVAILABILITY = "asset_availability"
         const val KEY_MESSAGE = "asset_message"
+
+        internal fun mapAvailabilityToOutcome(availability: AssetAvailability): WorkerOutcome =
+            when (availability) {
+                AssetAvailability.AvailableOffline -> WorkerOutcome.Success
+                AssetAvailability.Downloading, AssetAvailability.Queued -> WorkerOutcome.Retry
+                AssetAvailability.Unknown,
+                AssetAvailability.RemoteOnly,
+                AssetAvailability.ChecksumMismatch,
+                AssetAvailability.Failed,
+                AssetAvailability.Evicted -> WorkerOutcome.Failure
+            }
 
         fun inputData(asset: MediaAsset): Data =
             Data.Builder()
@@ -346,4 +426,10 @@ class AssetDownloadWorker @AssistedInject constructor(
                 KEY_MESSAGE to message
             )
     }
+}
+
+internal enum class WorkerOutcome {
+    Success,
+    Failure,
+    Retry
 }

@@ -177,7 +177,11 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
 
     val cardShape = RoundedCornerShape(26.dp)
     val mapsOn = rememberMapsApiConfigured()
-    val caption = "${nearbyPlaces.size} places nearby · within 5 km"
+    val caption = when {
+        !hasLocationPermission -> "Enable location to show nearby landmarks"
+        location == null -> "Waiting for a recent location fix"
+        else -> "${nearbyPlaces.size} places nearby · within 5 km"
+    }
     val interaction = remember { MutableInteractionSource() }
 
     Box(
@@ -492,7 +496,11 @@ fun NearbyMapScreen(
                         border = BorderStroke(1.dp, HomeDiscoverColors.borderParchment.copy(alpha = 0.62f))
                     ) {
                         Text(
-                            text = "${markers.size} places · ${selectedRadiusKm} km radius",
+                            text = when {
+                                !hasLocationPermission -> "Location needed"
+                                location == null -> "Waiting for location"
+                                else -> "${markers.size} places · ${selectedRadiusKm} km radius"
+                            },
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = homeSecondaryTextColor()
@@ -510,6 +518,22 @@ fun NearbyMapScreen(
                 ) {
                     Text(
                         text = "Location access is needed to show nearby places.",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = homeSecondaryTextColor()
+                    )
+                }
+            }
+
+            if (hasLocationPermission && location == null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = homeCardSurfaceColor(),
+                    border = BorderStroke(1.dp, HomeDiscoverColors.borderParchment.copy(alpha = 0.72f))
+                ) {
+                    Text(
+                        text = "Waiting for a recent location fix. Move outdoors or open device location settings if this takes too long.",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = homeSecondaryTextColor()
@@ -564,13 +588,21 @@ fun NearbyMapScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "No nearby places found",
+                            text = when {
+                                !hasLocationPermission -> "Location access needed"
+                                location == null -> "Waiting for location"
+                                else -> "No nearby places found"
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = homePrimaryTextColor()
                         )
                         Text(
-                            text = "Try increasing the search radius.",
+                            text = when {
+                                !hasLocationPermission -> "Grant fine location access to calculate places near you."
+                                location == null -> "The app needs a recent device fix before it can calculate nearby places."
+                                else -> "Try increasing the search radius."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = homeSecondaryTextColor()
                         )

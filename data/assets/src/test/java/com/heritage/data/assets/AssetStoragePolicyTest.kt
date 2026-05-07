@@ -28,7 +28,7 @@ class AssetStoragePolicyTest {
         MediaAsset(
             id = "asset",
             type = MediaAssetType.Audio,
-            uri = "https://cdn.example.org/audio.mp3",
+            uri = "https://storage.googleapis.com/heritage-assets/audio.mp3",
             cacheKey = "audio.mp3",
             checksum = null,
             mimeType = "audio/mpeg",

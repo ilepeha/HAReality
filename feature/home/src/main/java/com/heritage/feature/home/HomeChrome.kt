@@ -88,6 +88,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -95,6 +96,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
@@ -161,8 +163,9 @@ fun HomeTopBar(
     onOpenSettings: () -> Unit
 ) {
     val sage = HomeDiscoverColors.sage
-    val iconSurface = homeCardSurfaceColor().copy(alpha = if (isSystemInDarkTheme()) 0.5f else 0.72f)
-    val border = HomeDiscoverColors.borderParchment.copy(alpha = if (isSystemInDarkTheme()) 0.4f else 0.72f)
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val iconSurface = homeCardSurfaceColor().copy(alpha = if (darkTheme) 0.5f else 0.72f)
+    val border = HomeDiscoverColors.borderParchment.copy(alpha = if (darkTheme) 0.4f else 0.72f)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -173,7 +176,7 @@ fun HomeTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "History in AReality",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = FontFamily.Cursive,
                     fontStyle = FontStyle.Italic,
@@ -196,7 +199,7 @@ fun HomeTopBar(
                 iconSurface = iconSurface,
                 border = border,
                 onClick = onOpenSearch,
-                contentDescription = "Open search"
+                contentDescription = stringResource(R.string.home_cd_open_search)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
@@ -209,7 +212,7 @@ fun HomeTopBar(
                 iconSurface = iconSurface,
                 border = border,
                 onClick = onOpenSettings,
-                contentDescription = "Open app settings"
+                contentDescription = stringResource(R.string.home_cd_open_app_settings)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
@@ -249,7 +252,7 @@ private fun HomeTopBarIconCircle(
     Surface(
         onClick = onClick,
         modifier = Modifier
-            .size(42.dp)
+            .size(48.dp)
             .semantics {
                 role = Role.Button
                 this.contentDescription = contentDescription
@@ -291,7 +294,8 @@ fun MainBottomNavigationBar(
         val bronze = HomeDiscoverColors.bronze
         val unselected = homeSecondaryTextColor()
         val navBorder = homeNavBarBorderColor()
-        val indicator = bronze.copy(alpha = if (isSystemInDarkTheme()) 0.32f else 0.26f)
+        val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val indicator = bronze.copy(alpha = if (darkTheme) 0.32f else 0.26f)
         val itemColors = NavigationBarItemDefaults.colors(
             selectedIconColor = sage,
             selectedTextColor = sage,
@@ -320,8 +324,8 @@ fun MainBottomNavigationBar(
             NavigationBarItem(
                 selected = currentHomeSelected,
                 onClick = onHome,
-                icon = { Icon(Icons.Outlined.Home, contentDescription = "Home", modifier = Modifier.size(23.dp)) },
-                label = { Text("Home", style = MaterialTheme.typography.labelMedium) },
+                icon = { Icon(Icons.Outlined.Home, contentDescription = stringResource(R.string.home_nav_home), modifier = Modifier.size(23.dp)) },
+                label = { Text(stringResource(R.string.home_nav_home), style = MaterialTheme.typography.labelMedium) },
                 colors = itemColors,
                 alwaysShowLabel = true
             )
@@ -331,11 +335,11 @@ fun MainBottomNavigationBar(
                 icon = {
                     Icon(
                         Icons.Outlined.ChatBubbleOutline,
-                        contentDescription = "Chat",
+                        contentDescription = stringResource(R.string.home_nav_chat),
                         modifier = Modifier.size(23.dp)
                     )
                 },
-                label = { Text("Chat", style = MaterialTheme.typography.labelMedium) },
+                label = { Text(stringResource(R.string.home_nav_chat), style = MaterialTheme.typography.labelMedium) },
                 colors = itemColors,
                 alwaysShowLabel = true
             )
@@ -361,30 +365,30 @@ fun MainBottomNavigationBar(
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Outlined.CameraAlt,
-                                contentDescription = "Open camera and AR mode",
+                                contentDescription = stringResource(R.string.home_nav_camera),
                                 tint = Color.White,
                                 modifier = Modifier.size(27.dp)
                             )
                         }
                     }
                 },
-                label = { Text("Camera", style = MaterialTheme.typography.labelMedium) },
+                label = { Text(stringResource(R.string.home_nav_camera), style = MaterialTheme.typography.labelMedium) },
                 colors = itemColors,
                 alwaysShowLabel = true
             )
             NavigationBarItem(
                 selected = currentHistorySelected,
                 onClick = onHistory,
-                icon = { Icon(Icons.Outlined.History, contentDescription = "Interaction history", modifier = Modifier.size(23.dp)) },
-                label = { Text("History", style = MaterialTheme.typography.labelMedium) },
+                icon = { Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.home_nav_history), modifier = Modifier.size(23.dp)) },
+                label = { Text(stringResource(R.string.home_nav_history), style = MaterialTheme.typography.labelMedium) },
                 colors = itemColors,
                 alwaysShowLabel = true
             )
             NavigationBarItem(
                 selected = currentAccountSelected,
                 onClick = onAccount,
-                icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = "Account settings", modifier = Modifier.size(23.dp)) },
-                label = { Text("Account", style = MaterialTheme.typography.labelMedium) },
+                icon = { Icon(Icons.Outlined.PersonOutline, contentDescription = stringResource(R.string.home_nav_account), modifier = Modifier.size(23.dp)) },
+                label = { Text(stringResource(R.string.home_nav_account), style = MaterialTheme.typography.labelMedium) },
                 colors = itemColors,
                 alwaysShowLabel = true
             )

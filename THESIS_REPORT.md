@@ -216,7 +216,7 @@ There is **no first-party REST API** in this repository. The application integra
 
 | Interface | Method / Protocol | Parameters | Response / Result |
 |---|---|---|---|
-| Gemini debug assistant | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | API key header, system/user payload | Candidate text JSON; fallback if unavailable |
+| Target-scoped AI provider boundary | Kotlin domain interface / future backend proxy | Resolved target context, prompt template, predefined actions | Cached enrichment or safe fallback; no provider key embedded in the Android client |
 | Scene Viewer launch | Android `ACTION_VIEW` intent | Scene URL / model URL | External AR viewer open success/failure |
 | Scene Viewer URL builder | HTTPS URL generation | Encoded model URL | `https://arvr.google.com/scene-viewer/...` |
 | Maps UI | Google Maps Compose SDK | places, optional selected marker ID | Embedded map with marker interactions |
@@ -268,7 +268,7 @@ Feature modules map to concrete user workflows. Recognition and persistence are 
 | Story Detail | Render target narrative + optional AI enrichment | `StoryDetailScreen.kt` | Input: targetId; Output: story actions, AI Q&A | Not-found/offline messaging, blocked AI requests | LocalUriHandler, domain AI use case |
 | Device Readiness | Runtime capability diagnostics | `DeviceReadinessScreen.kt` | Input: readiness check results; Output: readiness status + toggle debug | Missing key/network/permission checks clearly surfaced | ARCore availability, connectivity checks |
 | Global Search | Unified target/feature search | `GlobalSearchScreen.kt` | Input: query; Output: matched routes | Empty/no-result states | Content repository |
-| AI Chat | General assistant with local intent logic + debug model path | `ChatScreens.kt`, `chat/ChatAssistant.kt` | Input: chat prompt; Output: persisted chat messages + assistant responses | Timeout/fallback replies, source tagging | Gemini debug API via HttpURLConnection |
+| AI Chat | General assistant with local intent logic and target-scoped fallback | `ChatScreens.kt`, `chat/ChatAssistant.kt` | Input: chat prompt; Output: persisted chat messages + assistant responses | Local replies, target-scoped AI fallback messaging, source tagging | No direct provider key or LLM HTTP call in the Android client |
 | Account Settings | Account hub and logout | `AccountScreens.kt` | Input: profile state; Output: navigation/logout | Missing profile placeholders | UserPreferencesRepository |
 | Personal Information | Profile updates | `AccountScreens.kt` | Input: name/email/date; Output: saved profile | Input validation and conflict checks | DataStore account profile update |
 | Security | Password change | `AccountScreens.kt` | Input: current/new password; Output: change result | Password policy + mismatch handling | PBKDF2 hashing path in data layer |
@@ -464,10 +464,7 @@ The repository is a mobile client project with Gradle-based build and GitHub Act
 - Runtime manifest placeholders:
   - `ARCORE_API_KEY`
   - `MAPS_API_KEY`
-- Debug AI config fields in `feature/home`:
-  - `GEMINI_API_KEY`
-  - `GEMINI_MODEL`
-  - `DEBUG_GEMINI_ENABLED`
+- AI provider credentials are intentionally excluded from Android client build fields.
 
 ### 6.2 Build and Scripts
 
@@ -554,7 +551,7 @@ The project contains solid baseline mobile security practices, especially transp
 ### 8.4 Security Risks / Gaps
 
 - `RouteAccessPolicy.canAccess()` currently always returns `true` (no real route gating).
-- Debug Gemini path uses direct client-side key when enabled; production path is disabled, but operational policy should keep this strictly non-production.
+- Production AI should remain behind the target-scoped provider/backend boundary so provider credentials and privileged actions are not exposed to the client.
 - No server-side auth model because app is local-first and backend-less.
 
 ---
@@ -833,7 +830,7 @@ erDiagram
 
 В проекте **нет собственного backend REST API**. Используются внешние сервисы и on-device SDK:
 
-- Gemini Debug API (HTTPS POST, debug-only path)
+- Target-scoped AI provider interface / future backend proxy
 - Google Scene Viewer (Intent ACTION_VIEW)
 - Google Maps SDK / external map intents
 - ML Kit on-device APIs
@@ -982,7 +979,7 @@ erDiagram
 - Конфигурация ключей через Gradle properties / `local.properties` / env vars:
   - `ARCORE_API_KEY`
   - `MAPS_API_KEY`
-  - debug Gemini build fields.
+  - AI provider credentials are not embedded in Android build fields.
 - Docker/K8s отсутствуют (не требуется для mobile-only клиента).
 
 ---
@@ -1285,4 +1282,3 @@ EVID-08  AR external launch demo        -> <video/file name>
 EVID-09  Object mode demo               -> <video/file name>
 EVID-10  Security validation excerpt    -> <path + section>
 ```
-

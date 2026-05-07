@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +38,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.luminance
 
 object HomeDiscoverColors {
     val parchmentLight = Color(0xFFF6F1E8)
@@ -62,30 +63,33 @@ object HomeDiscoverColors {
 }
 
 @Composable
+private fun isHomeDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+@Composable
 fun homeScreenBackgroundColor(): Color =
-    if (isSystemInDarkTheme()) HomeDiscoverColors.parchmentDark else HomeDiscoverColors.parchmentLight
+    if (isHomeDarkTheme()) HomeDiscoverColors.parchmentDark else HomeDiscoverColors.parchmentLight
 
 @Composable
 fun homePrimaryTextColor(): Color =
-    if (isSystemInDarkTheme()) HomeDiscoverColors.charcoalOnDark else HomeDiscoverColors.charcoal
+    if (isHomeDarkTheme()) HomeDiscoverColors.charcoalOnDark else HomeDiscoverColors.charcoal
 
 @Composable
 fun homeSecondaryTextColor(): Color =
-    if (isSystemInDarkTheme()) HomeDiscoverColors.secondaryOnDark else HomeDiscoverColors.secondarySage
+    if (isHomeDarkTheme()) HomeDiscoverColors.secondaryOnDark else HomeDiscoverColors.secondarySage
 
 @Composable
 fun homeCardSurfaceColor(): Color =
-    if (isSystemInDarkTheme()) HomeDiscoverColors.cardDark else HomeDiscoverColors.cardWarm
+    if (isHomeDarkTheme()) HomeDiscoverColors.cardDark else HomeDiscoverColors.cardWarm
 
 @Composable
 fun homeNavBarContainerColor(): Color {
-    val base = if (isSystemInDarkTheme()) HomeDiscoverColors.parchmentDark else HomeDiscoverColors.parchmentAlt
+    val base = if (isHomeDarkTheme()) HomeDiscoverColors.parchmentDark else HomeDiscoverColors.parchmentAlt
     return base.copy(alpha = 0.94f)
 }
 
 @Composable
 fun homeNavBarBorderColor(): Color =
-    HomeDiscoverColors.borderParchment.copy(alpha = if (isSystemInDarkTheme()) 0.35f else 0.65f)
+    HomeDiscoverColors.borderParchment.copy(alpha = if (isHomeDarkTheme()) 0.35f else 0.65f)
 
 @Composable
 fun PaperGrainOverlay(modifier: Modifier = Modifier) {
@@ -122,7 +126,7 @@ fun HomeExploreSectionHeader(onViewAll: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "WORLD ARCHIVE",
+                    text = stringResource(R.string.home_world_archive_label),
             style = MaterialTheme.typography.labelMedium.copy(
                 letterSpacing = 1.2.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -140,14 +144,14 @@ fun HomeExploreSectionHeader(onViewAll: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Explore iconic places",
+                    text = stringResource(R.string.home_explore_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = primary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Discover stories behind the most recognizable places on Earth.",
+                    text = stringResource(R.string.home_explore_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = secondary,
                     maxLines = 3,
@@ -160,7 +164,7 @@ fun HomeExploreSectionHeader(onViewAll: () -> Unit) {
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Text(
-                    text = "View all →",
+                    text = stringResource(R.string.home_view_all),
                     style = MaterialTheme.typography.labelLarge,
                     color = sage,
                     fontWeight = FontWeight.Medium
@@ -185,14 +189,14 @@ fun PlacesNearbySectionHeader(onViewMap: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Places nearby",
+                text = stringResource(R.string.home_nearby_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = primary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Preview landmarks around your current area",
+                text = stringResource(R.string.home_nearby_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,
                 maxLines = 3,
@@ -201,7 +205,7 @@ fun PlacesNearbySectionHeader(onViewMap: () -> Unit) {
         }
         TextButton(onClick = onViewMap, shape = RoundedCornerShape(20.dp)) {
             Text(
-                text = "View map →",
+                text = stringResource(R.string.home_view_map),
                 style = MaterialTheme.typography.labelLarge,
                 color = sage,
                 fontWeight = FontWeight.Medium
@@ -442,7 +446,7 @@ fun DecorativeMiniMapInterior(
     showPins: Boolean = true,
     parchmentWashAlpha: Float = 0f
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isHomeDarkTheme()
     val baseFill = if (isDark) HomeDiscoverColors.cardDark.copy(alpha = 0.92f)
     else HomeDiscoverColors.cardWarm.copy(alpha = 0.88f)
     val line = HomeDiscoverColors.mutedGreen.copy(alpha = if (isDark) 0.18f else 0.14f)

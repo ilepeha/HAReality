@@ -13,7 +13,7 @@ class AssetDownloadWorkerInputTest {
             MediaAsset(
                 id = "audio",
                 type = MediaAssetType.Audio,
-                uri = "https://cdn.example.org/audio.mp3",
+                uri = "https://storage.googleapis.com/heritage-assets/audio.mp3",
                 cacheKey = "audio.mp3",
                 checksum = "abc",
                 mimeType = "audio/mpeg",
