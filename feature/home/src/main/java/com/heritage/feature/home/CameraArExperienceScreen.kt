@@ -2561,6 +2561,7 @@ private class HomeCameraAnalyzer(
                                 "Object detected. Identifying…"
                             )
                         }
+                        fallbackStarted = true
                         runImageLabelFallback(
                             inputImage = inputImage,
                             imageWidth = imageProxy.width,
@@ -2568,7 +2569,6 @@ private class HomeCameraAnalyzer(
                             rotationDegrees = imageProxy.imageInfo.rotationDegrees,
                             onComplete = { finishFrame(imageProxy) }
                         )
-                        fallbackStarted = true
                     }
                     .addOnFailureListener {
                         fallbackStarted = true

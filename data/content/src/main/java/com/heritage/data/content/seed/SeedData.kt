@@ -10,6 +10,9 @@ import com.heritage.data.content.db.SceneEntity
 import com.heritage.data.content.db.TargetEntity
 
 object SeedData {
+    const val CIVIC_GUIDE_MODEL_ASSET_ID = "model_the_kiss_relief_obj"
+    const val DEPRECATED_CIVIC_GUIDE_MODEL_ASSET_ID = "model_civic_guide_glb"
+
     private fun List<String>.packed(): String = joinToString("|")
 
     val targets = listOf(
@@ -434,15 +437,15 @@ object SeedData {
             downloadPolicy = "Bundled"
         ),
         MediaAssetEntity(
-            id = "model_civic_guide_glb",
+            id = CIVIC_GUIDE_MODEL_ASSET_ID,
             type = "Model3d",
-            uri = "https://cdn.example.org/heritage/models/civic-guide.glb",
-            cacheKey = "models/civic-guide.glb",
-            checksum = "1111111111111111111111111111111111111111111111111111111111111111",
-            mimeType = "model/gltf-binary",
+            uri = "asset:///ar/models/the_kiss_relief.obj",
+            cacheKey = "ar/models/the_kiss_relief.obj",
+            checksum = null,
+            mimeType = "model/vnd.wavefront.obj",
             durationMs = null,
             languageTag = "und",
-            downloadPolicy = "Prefetch"
+            downloadPolicy = "Bundled"
         ),
         MediaAssetEntity(
             id = "transcript_nevsky_en_gb",
@@ -531,7 +534,7 @@ object SeedData {
             id = "reenactment_nevsky_civic_guide",
             type = "CharacterNarration",
             placementStrategy = "TerrainAnchor",
-            modelAssetIds = listOf("model_civic_guide_glb").packed(),
+            modelAssetIds = listOf(CIVIC_GUIDE_MODEL_ASSET_ID).packed(),
             animationClipIds = listOf("idle", "gesture_left", "point_to_facade").packed(),
             timelineSteps = listOf(
                 "0:intro:audio_nevsky_intro_en_gb:The guide arrives in the square.",
