@@ -1,0 +1,577 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "c7d12de4a04a0ca1f9578ce33a4ac8dc",
+    "entities": [
+      {
+        "tableName": "targets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `displayName` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `shortDescription` TEXT NOT NULL, `primaryLocale` TEXT NOT NULL, `tags` TEXT NOT NULL, `recognitionRuleIds` TEXT NOT NULL, `defaultSceneId` TEXT NOT NULL, `mapLatitude` REAL NOT NULL, `mapLongitude` REAL NOT NULL, `mapLabel` TEXT, `externalReferenceIds` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitle",
+            "columnName": "subtitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shortDescription",
+            "columnName": "shortDescription",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryLocale",
+            "columnName": "primaryLocale",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tags",
+            "columnName": "tags",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recognitionRuleIds",
+            "columnName": "recognitionRuleIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultSceneId",
+            "columnName": "defaultSceneId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapLatitude",
+            "columnName": "mapLatitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapLongitude",
+            "columnName": "mapLongitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapLabel",
+            "columnName": "mapLabel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "externalReferenceIds",
+            "columnName": "externalReferenceIds",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "scenes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `targetId` TEXT NOT NULL, `sceneType` TEXT NOT NULL, `title` TEXT NOT NULL, `summary` TEXT NOT NULL, `audioGuideAssetId` TEXT, `videoAssetIds` TEXT NOT NULL, `actionIds` TEXT NOT NULL, `reenactmentConfigId` TEXT, `estimatedDurationSeconds` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetId",
+            "columnName": "targetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sceneType",
+            "columnName": "sceneType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioGuideAssetId",
+            "columnName": "audioGuideAssetId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "videoAssetIds",
+            "columnName": "videoAssetIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actionIds",
+            "columnName": "actionIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reenactmentConfigId",
+            "columnName": "reenactmentConfigId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "estimatedDurationSeconds",
+            "columnName": "estimatedDurationSeconds",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "body_blocks",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sceneId` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `type` TEXT NOT NULL, `text` TEXT NOT NULL, `spokenVariant` TEXT, `audienceVariant` TEXT, `quizQuestion` TEXT, `quizOptions` TEXT, `quizCorrectIndex` INTEGER, `quizFeedbackCorrect` TEXT, `quizFeedbackIncorrect` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sceneId",
+            "columnName": "sceneId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spokenVariant",
+            "columnName": "spokenVariant",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "audienceVariant",
+            "columnName": "audienceVariant",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "quizQuestion",
+            "columnName": "quizQuestion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "quizOptions",
+            "columnName": "quizOptions",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "quizCorrectIndex",
+            "columnName": "quizCorrectIndex",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "quizFeedbackCorrect",
+            "columnName": "quizFeedbackCorrect",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "quizFeedbackIncorrect",
+            "columnName": "quizFeedbackIncorrect",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "recognition_rules",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `targetId` TEXT NOT NULL, `type` TEXT NOT NULL, `fallbackRuleIds` TEXT NOT NULL, `imageDatabaseKey` TEXT, `referenceImageName` TEXT, `physicalWidthMeters` REAL, `minimumQualityScore` REAL, `fixedImage` INTEGER, `latitude` REAL, `longitude` REAL, `radiusMeters` REAL, `headingCentreDegrees` REAL, `headingToleranceDegrees` REAL, `requiresVps` INTEGER, `preferredPlacementMode` TEXT, `allowDepthPoints` INTEGER, `allowEstimatedPlanes` INTEGER, `placementInstruction` TEXT, `qrCodeValue` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetId",
+            "columnName": "targetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fallbackRuleIds",
+            "columnName": "fallbackRuleIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageDatabaseKey",
+            "columnName": "imageDatabaseKey",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "referenceImageName",
+            "columnName": "referenceImageName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "physicalWidthMeters",
+            "columnName": "physicalWidthMeters",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "minimumQualityScore",
+            "columnName": "minimumQualityScore",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fixedImage",
+            "columnName": "fixedImage",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "radiusMeters",
+            "columnName": "radiusMeters",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "headingCentreDegrees",
+            "columnName": "headingCentreDegrees",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "headingToleranceDegrees",
+            "columnName": "headingToleranceDegrees",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "requiresVps",
+            "columnName": "requiresVps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "preferredPlacementMode",
+            "columnName": "preferredPlacementMode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "allowDepthPoints",
+            "columnName": "allowDepthPoints",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "allowEstimatedPlanes",
+            "columnName": "allowEstimatedPlanes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "placementInstruction",
+            "columnName": "placementInstruction",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "qrCodeValue",
+            "columnName": "qrCodeValue",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "media_assets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `uri` TEXT NOT NULL, `cacheKey` TEXT NOT NULL, `checksum` TEXT, `mimeType` TEXT NOT NULL, `durationMs` INTEGER, `languageTag` TEXT NOT NULL, `downloadPolicy` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uri",
+            "columnName": "uri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cacheKey",
+            "columnName": "cacheKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "checksum",
+            "columnName": "checksum",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mimeType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "durationMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "languageTag",
+            "columnName": "languageTag",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "downloadPolicy",
+            "columnName": "downloadPolicy",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "external_references",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `label` TEXT NOT NULL, `url` TEXT NOT NULL, `sourceName` TEXT NOT NULL, `kind` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceName",
+            "columnName": "sourceName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "app_actions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `label` TEXT NOT NULL, `payload` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payload",
+            "columnName": "payload",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "reenactment_configs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `placementStrategy` TEXT NOT NULL, `modelAssetIds` TEXT NOT NULL, `animationClipIds` TEXT NOT NULL, `timelineSteps` TEXT NOT NULL, `loopPolicy` TEXT NOT NULL, `occlusionMode` TEXT NOT NULL, `safetyRadiusMeters` REAL, `spatialAudioAssetId` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "placementStrategy",
+            "columnName": "placementStrategy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelAssetIds",
+            "columnName": "modelAssetIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "animationClipIds",
+            "columnName": "animationClipIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timelineSteps",
+            "columnName": "timelineSteps",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loopPolicy",
+            "columnName": "loopPolicy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occlusionMode",
+            "columnName": "occlusionMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "safetyRadiusMeters",
+            "columnName": "safetyRadiusMeters",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "spatialAudioAssetId",
+            "columnName": "spatialAudioAssetId",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c7d12de4a04a0ca1f9578ce33a4ac8dc')"
+    ]
+  }
+}

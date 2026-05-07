@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">History in AReality</string>
+    <string name="ar_status_initializing_scanner">Initialising image scanner...</string>
+    <string name="ar_status_matching_target">Matching %1$s...</string>
+    <string name="ar_status_scanning_targets">Scanning for authored targets...</string>
+    <string name="ar_status_target_resolved">%1$s Resolved</string>
+
+    <string name="ar_geospatial_support">Geospatial: %1$s</string>
+    <string name="ar_geospatial_vps">VPS: %1$s</string>
+    <string name="ar_geospatial_accuracy">Accuracy: %1$s</string>
+    <string name="ar_geospatial_anchor">Anchor: %1$s</string>
+
+    <string name="ar_action_scan_painting">Scan Painting</string>
+    <string name="ar_action_place_monument">Place Monument</string>
+    <string name="ar_action_outdoor_geospatial">Outdoor Geospatial</string>
+    <string name="ar_action_grant_camera">Grant Camera</string>
+    <string name="ar_action_enable_ar_mode">Enable AR Mode</string>
+    <string name="ar_action_browse_stories">Browse Stories</string>
+    <string name="ar_browse_catalogue">Browse catalogue</string>
+
+    <string name="ar_fallback_unsupported">This device does not support ARCore, but the catalogue remains available.</string>
+    <string name="ar_fallback_camera_permission">Camera permission is needed for AR scanning.</string>
+    <string name="ar_fallback_fine_location">Fine location is needed for authored geospatial matching. Manual selection still works.</string>
+    <string name="ar_fallback_install_required">ARCore needs to be installed for AR mode.</string>
+    <string name="ar_fallback_update_required">ARCore needs to be updated for AR mode.</string>
+    <string name="ar_fallback_temporarily_unavailable">AR mode is temporarily unavailable.</string>
+    <string name="ar_fallback_preparing">Preparing AR mode...</string>
+</resources>

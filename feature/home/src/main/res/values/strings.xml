@@ -1,0 +1,47 @@
+<resources>
+    <string name="settings_title">App Settings</string>
+    <string name="settings_subtitle">Manage app-level preferences</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_audio_autoplay_title">Audio autoplay</string>
+    <string name="settings_offline_mode_title">Offline mode</string>
+    <string name="settings_scanner_diagnostics_title">Scanner diagnostics</string>
+    <string name="settings_privacy_analytics_title">Privacy analytics (Experimental)</string>
+
+    <string name="settings_switch_to_english">Switch to English</string>
+    <string name="settings_switch_to_bulgarian">Switch to Bulgarian</string>
+
+    <string name="settings_value_dark">Dark</string>
+    <string name="settings_value_light">Light</string>
+    <string name="settings_value_enabled">Enabled</string>
+    <string name="settings_value_off">Off</string>
+    <string name="settings_value_prefer_cached">Prefer cached</string>
+    <string name="settings_value_online_first">Online first</string>
+    <string name="settings_value_visible">Visible</string>
+    <string name="settings_value_hidden">Hidden</string>
+    <string name="settings_value_unavailable">Unavailable</string>
+
+    <string name="settings_privacy_analytics_supporting">Analytics collection is not active in this build.</string>
+
+    <string name="camera_ar_loading_model">Loading %1$s...</string>
+    <string name="camera_ar_saved_to_history">Saved to Interaction History</string>
+    <string name="camera_ar_opening_ar">Opening AR...</string>
+    <string name="camera_ar_model_error_hint">Check the model file or try another AR object.</string>
+    <string name="camera_ar_open_in_ar">Open in AR</string>
+    <string name="camera_ar_in_app_ar">In-app AR</string>
+    <string name="camera_ar_close">Close</string>
+    <string name="camera_ar_object_mode_title">Object mode</string>
+    <string name="camera_ar_object_mode_subtitle_ready">Object mode is ready. Center an object inside the frame.</string>
+    <string name="camera_ar_object_mode_scanning">Looking for objects...</string>
+    <string name="camera_ar_object_mode_center_hint">Center an object inside the frame.</string>
+    <string name="camera_ar_object_mode_no_object">No object yet</string>
+    <string name="camera_ar_object_mode_detected">Object detected</string>
+    <string name="camera_ar_possible_object">Possible object: %1$s</string>
+    <string name="camera_ar_possible_match">Possible match</string>
+    <string name="camera_ar_privacy_not_saved">For privacy, this detection is not saved.</string>
+    <string name="camera_ar_save">Save</string>
+    <string name="camera_ar_scan_again">Scan again</string>
+    <string name="camera_ar_object_recognition_error">Object recognition error</string>
+    <string name="camera_ar_object_recognition_unavailable">Object recognition unavailable</string>
+    <string name="camera_ar_dismiss">Dismiss</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">History in AReality</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_home">Home</string>
+</resources>

@@ -1,0 +1,6 @@
+A voice at the square
+
+This bundled transcript is a local milestone asset for offline smoke testing.
+The authored Sofia scene is still resolved deterministically from location,
+heading and VPS state. The app does not use generic visual recognition for the
+building, and AI enrichment must never change recognition or scene selection.

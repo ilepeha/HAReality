@@ -1,0 +1,10 @@
+## Copy the SDK line to local.properties for local Android Studio builds.
+## Put real API keys in ignored secrets.properties, Gradle properties, or env vars.
+sdk.dir=/absolute/path/to/Android/sdk
+
+## secrets.properties example:
+ARCORE_API_KEY=
+MAPS_API_KEY=
+GEMINI_API_KEY=
+GEMINI_MODEL=
+DEBUG_GEMINI_ENABLED=false

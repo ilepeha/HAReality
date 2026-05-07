@@ -1,0 +1,12 @@
+.gradle/
+.idea/workspace.xml
+.idea/caches/
+build/
+*/build/
+local.properties
+secrets.properties
+.secrets/
+*.iml
+.DS_Store
+captures/
+outputs/
