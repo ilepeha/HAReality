@@ -8,6 +8,8 @@ import com.heritage.core.model.DomainContentRepository
 import com.heritage.data.content.ContentRepository
 import com.heritage.data.content.UserPreferencesRepository
 import com.heritage.data.content.UserPreferencesStore
+import com.heritage.data.content.auth.RemoteAuthGateway
+import com.heritage.data.content.auth.RemoteAuthGatewayImpl
 import com.heritage.data.content.db.ContentDao
 import com.heritage.data.content.db.ContentDatabase
 import com.heritage.data.content.repo.DomainContentRepositoryAdapter
@@ -242,4 +244,8 @@ abstract class ContentRepositoryModule {
     @Binds
     @Singleton
     abstract fun bindArCatalogService(service: LocalArCatalogService): ArCatalogService
+
+    @Binds
+    @Singleton
+    abstract fun bindRemoteAuthGateway(gateway: RemoteAuthGatewayImpl): RemoteAuthGateway
 }

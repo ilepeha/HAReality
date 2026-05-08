@@ -51,7 +51,7 @@ private data class LandmarkSeed(
     val latLng: LatLng
 )
 
-private val varnaLandmarks = listOf(
+private val curatedNearbyCatalog = listOf(
     LandmarkSeed("n1", "Varna Archaeological Museum", "Museum", LatLng(43.2081, 27.9161)),
     LandmarkSeed("n2", "Dormition of the Mother of God Cathedral", "Cathedral", LatLng(43.2116, 27.9156)),
     LandmarkSeed("n3", "Roman Thermae Varna", "Ancient baths", LatLng(43.2045, 27.9233)),
@@ -82,7 +82,12 @@ internal fun nearbyPlacesForCoordinates(
     radiusKm: Double,
     maxItems: Int? = null
 ): List<NearbyPlace> {
-    val nearby = varnaLandmarks.map { seed ->
+    val catalogCenter = LatLng(43.2081, 27.9161)
+    val distanceToCatalogCenterKm = distanceKm(latitude, longitude, catalogCenter.latitude, catalogCenter.longitude)
+    if (distanceToCatalogCenterKm > CURATED_NEARBY_COVERAGE_RADIUS_KM) {
+        return emptyList()
+    }
+    val nearby = curatedNearbyCatalog.map { seed ->
         val distanceKm = distanceKm(latitude, longitude, seed.latLng.latitude, seed.latLng.longitude)
         Triple(seed, distanceKm, formatDistance(distanceKm))
     }
@@ -118,6 +123,8 @@ private fun formatDistance(km: Double): String {
     if (km < 1.0) return "${(km * 1000).toInt()} m"
     return String.format("%.1f km", km)
 }
+
+private const val CURATED_NEARBY_COVERAGE_RADIUS_KM = 80.0
 
 @Composable
 fun rememberMapsApiConfigured(): Boolean {

@@ -26,6 +26,9 @@ jobs:
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v3
 
+      - name: Placeholder scanner gate
+        run: bash ./scripts/check-placeholders.sh
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest :app:testDevDebugUnitTest --stacktrace
 
@@ -77,6 +80,10 @@ jobs:
 
       - name: Generate coverage reports
         run: ./gradlew koverXmlReport koverHtmlReport koverVerify --stacktrace
+
+      - name: Dependency/security policy placeholder
+        run: |
+          echo "Add SAST/dependency scanner command here (e.g. CodeQL, Trivy, or Gradle dependency-check)."
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4

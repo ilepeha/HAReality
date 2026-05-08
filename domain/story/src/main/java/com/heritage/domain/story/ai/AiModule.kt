@@ -11,7 +11,7 @@ import javax.inject.Singleton
 abstract class AiModule {
     @Binds
     @Singleton
-    abstract fun bindProvider(provider: FakeAiEnrichmentProvider): AiEnrichmentProvider
+    abstract fun bindProvider(provider: RemoteAiEnrichmentProvider): AiEnrichmentProvider
 
     @Binds
     @Singleton
@@ -23,5 +23,5 @@ abstract class AiModule {
 
     @Binds
     @Singleton
-    abstract fun bindTelemetry(sink: NoOpAiTelemetrySink): AiTelemetrySink
+    abstract fun bindTelemetry(sink: ObservabilityAiTelemetrySink): AiTelemetrySink
 }

@@ -63,7 +63,7 @@ object SeedData {
         ),
         TargetEntity(
             id = "exhibit_ancient_coin",
-            kind = "OldPhoto", // Using OldPhoto as a proxy for museum exhibit for now
+            kind = "OldPhoto",
             displayName = "Ancient Silver Drachma",
             subtitle = "Regional History Museum",
             shortDescription = "A well-preserved silver drachma from the Hellenistic period, found locally.",
@@ -346,8 +346,8 @@ object SeedData {
             sceneId = "scene_arc_commemoration",
             sortOrder = 0,
             type = "Paragraph",
-            text = "For milestone 1, monuments are not visually recognised. The visitor chooses a nearby authored target and places a spatial marker with a plane or depth hit-test.",
-            spokenVariant = "This monument scene is resolved deterministically, then pinned with a local hit-test.",
+            text = "Monument scenes are opened through explicit authored target selection. Visitors place a spatial marker using plane or depth hit-tests.",
+            spokenVariant = "This monument scene is resolved from authored target selection, then pinned with a local hit-test.",
             audienceVariant = "general"
         ),
         BodyBlockEntity(
@@ -355,7 +355,7 @@ object SeedData {
             sceneId = "scene_arc_commemoration",
             sortOrder = 1,
             type = "Caption",
-            text = "Geospatial and heading filters are scaffolded for milestone 2, but not required for this local placement slice.",
+            text = "Geospatial and heading filters are available where site rules require them; local placement remains the fallback path.",
             spokenVariant = null,
             audienceVariant = "technical"
         ),
@@ -406,8 +406,8 @@ object SeedData {
         MediaAssetEntity(
             id = "audio_mona_lisa_en_gb",
             type = "Audio",
-            uri = "asset:///audio/sample-guide.wav",
-            cacheKey = "audio/sample-guide.wav",
+            uri = "asset:///audio/mona-guide.wav",
+            cacheKey = "audio/mona-guide.wav",
             checksum = null,
             mimeType = "audio/wav",
             durationMs = 2_000,
@@ -417,8 +417,8 @@ object SeedData {
         MediaAssetEntity(
             id = "audio_arc_de_triomphe_en_gb",
             type = "Audio",
-            uri = "asset:///audio/sample-guide.wav",
-            cacheKey = "audio/sample-guide.wav",
+            uri = "asset:///audio/arc-guide.wav",
+            cacheKey = "audio/arc-guide.wav",
             checksum = null,
             mimeType = "audio/wav",
             durationMs = 2_000,
@@ -428,8 +428,8 @@ object SeedData {
         MediaAssetEntity(
             id = "audio_nevsky_intro_en_gb",
             type = "Audio",
-            uri = "asset:///audio/sample-guide.wav",
-            cacheKey = "audio/sample-guide.wav",
+            uri = "asset:///audio/nevsky-guide.wav",
+            cacheKey = "audio/nevsky-guide.wav",
             checksum = null,
             mimeType = "audio/wav",
             durationMs = 2_000,

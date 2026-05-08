@@ -31,7 +31,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 id = "the_kiss_relief",
                 name = "The Kiss AR Relief",
                 location = "Vienna, Austria",
-                description = "A lightweight in-app AR relief inspired by Gustav Klimt's The Kiss. Use it to test real local model placement on a detected surface.",
+                description = "An in-app AR relief inspired by Gustav Klimt's The Kiss for curated placement experiences.",
                 modelUrl = null,
                 arModelUrl = null,
                 inAppModelUrl = null,
@@ -45,28 +45,8 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 supportsAR = false,
                 inAppModelScale = 1.0f,
                 inAppModelAvailable = true,
-                attribution = "Local sample mesh inspired by Gustav Klimt's The Kiss",
-                license = "Bundled test asset"
-            ),
-            ArCatalogItem(
-                id = "ar_test_model",
-                name = "Sample AR Object",
-                location = "Viewer test",
-                description = "A sample 3D object used to test external model preview and Google AR Viewer launch.",
-                modelUrl = "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-                arModelUrl = "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-                inAppModelUrl = "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-                androidSceneViewerUrl = null,
-                format = ArModelFormat.Glb,
-                category = ArCatalogCategory.Artifact,
-                availability = ArModelAvailability.Available,
-                sourceUrl = "https://modelviewer.dev/",
-                isModelAvailable = true,
-                supportsAR = true,
-                inAppModelScale = 1.0f,
-                inAppModelAvailable = false,
-                attribution = "modelviewer.dev sample",
-                license = "Sample asset license"
+                attribution = "Bundled curated mesh inspired by Gustav Klimt's The Kiss",
+                license = "Bundled curated asset"
             ),
             ArCatalogItem(
                 id = "eiffel_tower",
@@ -82,7 +62,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 isModelAvailable = false,
                 supportsAR = false,
                 inAppModelAvailable = false,
-                unavailableReason = "Accurate Eiffel Tower model is not added yet."
+                unavailableReason = "This model is pending curation and compliance review."
             ),
             ArCatalogItem(
                 id = "colosseum",
@@ -98,7 +78,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 isModelAvailable = false,
                 supportsAR = false,
                 inAppModelAvailable = false,
-                unavailableReason = "Accurate Colosseum model is not added yet."
+                unavailableReason = "This model is pending curation and compliance review."
             ),
             ArCatalogItem(
                 id = "taj_mahal",
@@ -114,7 +94,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 isModelAvailable = false,
                 supportsAR = false,
                 inAppModelAvailable = false,
-                unavailableReason = "Accurate Taj Mahal model is not added yet."
+                unavailableReason = "This model is pending curation and compliance review."
             ),
             ArCatalogItem(
                 id = "pyramids_of_giza",
@@ -130,7 +110,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 isModelAvailable = false,
                 supportsAR = false,
                 inAppModelAvailable = false,
-                unavailableReason = "Accurate Pyramids model is not added yet."
+                unavailableReason = "This model is pending curation and compliance review."
             ),
             ArCatalogItem(
                 id = "statue_of_liberty",
@@ -146,7 +126,7 @@ class LocalArCatalogService @Inject constructor() : ArCatalogService {
                 isModelAvailable = false,
                 supportsAR = false,
                 inAppModelAvailable = false,
-                unavailableReason = "Accurate Statue of Liberty model is not added yet."
+                unavailableReason = "This model is pending curation and compliance review."
             )
         )
     }

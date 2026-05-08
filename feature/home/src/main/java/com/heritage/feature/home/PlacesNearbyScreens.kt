@@ -190,7 +190,7 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
     val caption = when {
         !hasLocationPermission -> "Enable location to show nearby landmarks"
         location == null -> "Waiting for a recent location fix"
-        else -> "${nearbyPlaces.size} places nearby · within 5 km"
+        else -> "${nearbyPlaces.size} curated landmarks nearby · within 5 km"
     }
     val interaction = remember { MutableInteractionSource() }
 
@@ -217,7 +217,7 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
             )
             .semantics {
                 role = Role.Button
-                contentDescription = "Open nearby places map"
+                contentDescription = "Open curated nearby landmarks map"
             }
     ) {
         if (mapsOn) {
@@ -300,7 +300,7 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
 
     if (!hasLocationPermission) {
         Text(
-            text = "Location access is needed to show nearby places.",
+            text = "Location access is needed to show curated nearby landmarks.",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp, start = 4.dp),
@@ -391,7 +391,7 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "No nearby places found",
+                    text = "No curated nearby landmarks found",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = homePrimaryTextColor()
@@ -464,7 +464,7 @@ fun NearbyMapScreen(
         ) {
             SecondaryScreenHeader(
                 title = "Nearby places map",
-                subtitle = "Pan, zoom, and tap markers for details.",
+                subtitle = "Pan and zoom through the curated nearby catalog.",
                 onBack = onBack
             )
             LazyRow(
@@ -584,7 +584,7 @@ fun NearbyMapScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Location access is needed to show nearby places.",
+                            text = "Location access is needed to show curated nearby landmarks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = homeSecondaryTextColor()
                         )
@@ -670,7 +670,7 @@ fun NearbyMapScreen(
                             text = when {
                                 !hasLocationPermission -> "Location access needed"
                                 location == null -> "Waiting for location"
-                                else -> "No nearby places found"
+                                else -> "No curated nearby landmarks found"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -679,8 +679,8 @@ fun NearbyMapScreen(
                         Text(
                             text = when {
                                 !hasLocationPermission -> "Grant fine location access to calculate places near you."
-                                location == null -> "The app needs a recent device fix before it can calculate nearby places."
-                                else -> "Try increasing the search radius."
+                                location == null -> "The app needs a recent device fix before it can calculate curated nearby landmarks."
+                                else -> "Try increasing the search radius or move closer to the curated coverage area."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = homeSecondaryTextColor()

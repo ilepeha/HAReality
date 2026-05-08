@@ -1,6 +1,8 @@
 package com.heritage.domain.story.ai
 
 import com.heritage.core.model.AiAudience
+import com.heritage.core.model.AiEnrichmentResult
+import com.heritage.core.model.AiSuggestedAction
 import com.heritage.core.model.DomainContentRepository
 import com.heritage.core.model.AiEnrichmentKind
 import com.heritage.core.model.AiEnrichmentRequest
@@ -44,10 +46,10 @@ class GenerateAiEnrichmentUseCaseTest {
     fun returnsUnavailableWhenTargetIsMissing() = runTest {
         val useCase = GenerateAiEnrichmentUseCase(
             contentRepository = FakeAiContentRepository(includeTarget = false, includeScene = true),
-            provider = FakeAiEnrichmentProvider(),
+            provider = DeterministicAiProvider(),
             cache = InMemoryAiEnrichmentCache(),
             safetyPolicy = TargetScopedAiSafetyPolicy(),
-            telemetry = NoOpAiTelemetrySink(),
+            telemetry = RecordingTelemetrySink(),
             templates = AiPromptTemplates()
         )
 
@@ -60,10 +62,10 @@ class GenerateAiEnrichmentUseCaseTest {
     private fun useCase(cache: AiEnrichmentCache) =
         GenerateAiEnrichmentUseCase(
             contentRepository = FakeAiContentRepository(),
-            provider = FakeAiEnrichmentProvider(),
+            provider = DeterministicAiProvider(),
             cache = cache,
             safetyPolicy = TargetScopedAiSafetyPolicy(),
-            telemetry = NoOpAiTelemetrySink(),
+            telemetry = RecordingTelemetrySink(),
             templates = AiPromptTemplates()
         )
 
@@ -76,6 +78,24 @@ class GenerateAiEnrichmentUseCaseTest {
             audience = AiAudience.General,
             question = question
         )
+}
+
+private class DeterministicAiProvider : AiEnrichmentProvider {
+    override suspend fun generate(prompt: AiPrompt, request: AiEnrichmentRequest): AiEnrichmentResult =
+        AiEnrichmentResult(
+            request = request,
+            text = "Deterministic response for tests.",
+            citations = listOf(request.targetId, request.sceneId),
+            suggestedActions = prompt.allowedActions.take(1).map {
+                AiSuggestedAction(kind = it, label = it.name, payload = it.name)
+            },
+            safetyState = AiSafetyState.Allowed,
+            cacheKey = request.cacheKey()
+        )
+}
+
+private class RecordingTelemetrySink : AiTelemetrySink {
+    override fun record(event: AiTelemetryEvent) = Unit
 }
 
 private class FakeAiContentRepository(

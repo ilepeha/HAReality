@@ -16,6 +16,10 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.heritage.data.content.auth.RemoteAuthGateway
+import com.heritage.data.content.auth.RemoteAuthLoginRequest
+import com.heritage.data.content.auth.RemoteAuthRegistrationRequest
+import com.heritage.data.content.auth.RemoteAuthResult
 import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -214,7 +218,8 @@ interface UserPreferencesRepository {
 
 @Singleton
 class UserPreferencesStore @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext context: Context,
+    private val remoteAuthGateway: RemoteAuthGateway
 ) : UserPreferencesRepository {
     private val secureRandom = SecureRandom()
     private val appContext = context.applicationContext
@@ -392,6 +397,26 @@ class UserPreferencesStore @Inject constructor(
         LocalAuthRules.validateName("First name", firstName, required = false)?.let { return it }
         LocalAuthRules.validateName("Last name", lastName, required = false)?.let { return it }
         LocalAuthRules.validateBirthDate(birthDate)?.let { return it }
+        if (BuildConfig.ENABLE_REMOTE_AUTH) {
+            return when (
+                val result = remoteAuthGateway.register(
+                    RemoteAuthRegistrationRequest(
+                        email = normalizedUsername,
+                        password = password,
+                        firstName = firstName.trim(),
+                        lastName = lastName.trim(),
+                        birthDate = canonicalBirthDate.orEmpty()
+                    )
+                )
+            ) {
+                is RemoteAuthResult.Success -> {
+                    persistRemoteSession(result.session)
+                    AuthResult.Success
+                }
+                is RemoteAuthResult.VerificationRequired -> AuthResult.VerificationRequired(result.message)
+                is RemoteAuthResult.Failure -> AuthResult.Failure(result.message)
+            }
+        }
 
         var result: AuthResult = AuthResult.Success
         dataStore.edit { prefs ->
@@ -462,6 +487,16 @@ class UserPreferencesStore @Inject constructor(
         if (normalizedCode.length != 6 || !normalizedCode.all(Char::isDigit)) {
             return AuthResult.Failure("Enter a valid 6-digit verification code.")
         }
+        if (BuildConfig.ENABLE_REMOTE_AUTH) {
+            return when (val result = remoteAuthGateway.verifyEmailCode(normalizedEmail, normalizedCode)) {
+                is RemoteAuthResult.Success -> {
+                    persistRemoteSession(result.session)
+                    AuthResult.Success
+                }
+                is RemoteAuthResult.VerificationRequired -> AuthResult.VerificationRequired(result.message)
+                is RemoteAuthResult.Failure -> AuthResult.Failure(result.message)
+            }
+        }
         var result: AuthResult = AuthResult.Success
         dataStore.edit { prefs ->
             migrateLegacyCurrentAccount(prefs)
@@ -498,6 +533,23 @@ class UserPreferencesStore @Inject constructor(
     override suspend fun login(username: String, password: String): AuthResult {
         val normalizedUsername = LocalAuthRules.normalizeEmail(username)
         LocalAuthRules.validateInputs(normalizedUsername, password)?.let { return it }
+        if (BuildConfig.ENABLE_REMOTE_AUTH) {
+            return when (
+                val result = remoteAuthGateway.login(
+                    RemoteAuthLoginRequest(
+                        email = normalizedUsername,
+                        password = password
+                    )
+                )
+            ) {
+                is RemoteAuthResult.Success -> {
+                    persistRemoteSession(result.session)
+                    AuthResult.Success
+                }
+                is RemoteAuthResult.VerificationRequired -> AuthResult.VerificationRequired(result.message)
+                is RemoteAuthResult.Failure -> AuthResult.Failure(result.message)
+            }
+        }
 
         var result: AuthResult = AuthResult.Success
         dataStore.edit { prefs ->
@@ -539,6 +591,9 @@ class UserPreferencesStore @Inject constructor(
     }
 
     override suspend fun logout() {
+        if (BuildConfig.ENABLE_REMOTE_AUTH) {
+            remoteAuthGateway.logout(accessToken = secureSessionAccessToken())
+        }
         dataStore.edit { prefs ->
             val email = prefs[Keys.AccountUsername]?.let(LocalAuthRules::normalizeEmail)
             if (!email.isNullOrBlank()) {
@@ -557,6 +612,7 @@ class UserPreferencesStore @Inject constructor(
             prefs.remove(Keys.PendingVerificationHash)
             prefs.remove(Keys.PendingVerificationSalt)
             prefs.remove(Keys.PendingVerificationExpiryEpochMs)
+            clearSecureSession()
         }
     }
 
@@ -740,6 +796,25 @@ class UserPreferencesStore @Inject constructor(
 
     private fun secureAccountBirthDate(normalizedEmail: String): String? =
         secureCredentials.getString(secureCredentialKey(normalizedEmail, "profile_birth_date"), null)
+
+    private fun secureSetSession(accessToken: String, refreshToken: String, expiresAtEpochMs: Long) {
+        secureCredentials.edit()
+            .putString(SECURE_SESSION_ACCESS_TOKEN, accessToken)
+            .putString(SECURE_SESSION_REFRESH_TOKEN, refreshToken)
+            .putLong(SECURE_SESSION_EXPIRES_AT, expiresAtEpochMs)
+            .apply()
+    }
+
+    private fun secureSessionAccessToken(): String? =
+        secureCredentials.getString(SECURE_SESSION_ACCESS_TOKEN, null)
+
+    private fun clearSecureSession() {
+        secureCredentials.edit()
+            .remove(SECURE_SESSION_ACCESS_TOKEN)
+            .remove(SECURE_SESSION_REFRESH_TOKEN)
+            .remove(SECURE_SESSION_EXPIRES_AT)
+            .apply()
+    }
 
     private fun secureInteractionHistory(normalizedEmail: String): String =
         secureCredentials.getString(secureCredentialKey(normalizedEmail, "interaction_history"), "").orEmpty()
@@ -1263,6 +1338,9 @@ class UserPreferencesStore @Inject constructor(
 
     private companion object {
         const val SECURE_CREDENTIALS_STORE = "heritage_secure_credentials"
+        const val SECURE_SESSION_ACCESS_TOKEN = "remote_session_access_token"
+        const val SECURE_SESSION_REFRESH_TOKEN = "remote_session_refresh_token"
+        const val SECURE_SESSION_EXPIRES_AT = "remote_session_expires_at"
         const val PASSWORD_ITERATIONS = 120_000
         const val VERIFICATION_TOKEN_TTL_MS = 15 * 60 * 1000L
         const val REGISTER_ATTEMPT_WINDOW_MS = 5 * 60 * 1000L
@@ -1271,5 +1349,23 @@ class UserPreferencesStore @Inject constructor(
         const val LOGIN_ATTEMPT_WINDOW_MS = 5 * 60 * 1000L
         const val LOGIN_BLOCK_MS = 60 * 1000L
         const val MAX_LOGIN_ATTEMPTS = 5
+    }
+
+    private suspend fun persistRemoteSession(session: com.heritage.data.content.auth.RemoteAuthSession) {
+        secureSetSession(
+            accessToken = session.accessToken,
+            refreshToken = session.refreshToken,
+            expiresAtEpochMs = session.expiresAtEpochMs
+        )
+        dataStore.edit { prefs ->
+            writeCurrentAccountSnapshot(
+                prefs = prefs,
+                email = LocalAuthRules.normalizeEmail(session.accountEmail),
+                displayName = session.accountDisplayName,
+                firstName = session.accountFirstName.orEmpty(),
+                lastName = session.accountLastName.orEmpty(),
+                birthDate = session.accountBirthDate
+            )
+        }
     }
 }

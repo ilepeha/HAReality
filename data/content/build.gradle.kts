@@ -1,3 +1,8 @@
+fun resolveConfig(project: org.gradle.api.Project, key: String): String =
+    project.findProperty(key)?.toString()?.trim().orEmpty().ifBlank {
+        System.getenv(key)?.trim().orEmpty()
+    }
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.hilt)
@@ -14,6 +19,12 @@ android {
     defaultConfig {
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val authBaseUrl = resolveConfig(project, "HERITAGE_AUTH_API_BASE_URL")
+        val authClientId = resolveConfig(project, "HERITAGE_AUTH_CLIENT_ID")
+        val remoteAuthEnabled = authBaseUrl.isNotBlank() && authClientId.isNotBlank()
+        buildConfigField("boolean", "ENABLE_REMOTE_AUTH", remoteAuthEnabled.toString())
+        buildConfigField("String", "AUTH_API_BASE_URL", "\"$authBaseUrl\"")
+        buildConfigField("String", "AUTH_CLIENT_ID", "\"$authClientId\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -21,6 +32,9 @@ android {
     }
     ksp {
         arg("room.schemaLocation", "$projectDir/schemas")
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 

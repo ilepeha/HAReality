@@ -52,6 +52,7 @@ This runbook covers baseline operational security actions for `dev`, `stage`, an
 
 ```bash
 ./gradlew :app:validateProdSecrets
+bash ./scripts/check-placeholders.sh
 ./gradlew :app:assembleDevDebug
 ./gradlew :app:assembleStageRelease
 ./gradlew :app:assembleProdRelease

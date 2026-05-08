@@ -179,13 +179,12 @@ data class GlobalSearchUiState(
     val query: String = "",
     val targets: List<HeritageTarget> = emptyList()
 ) {
-    val suggestions: List<String> = listOf(
-        "Camera permissions",
-        "Start AR scan",
-        "Mona Lisa",
-        "Alexander Nevsky",
-        "My chat history"
-    )
+    val suggestions: List<String>
+        get() {
+            val targetSuggestions = targets.take(3).map { it.displayName }
+            val baseline = listOf("Camera permissions", "Start AR scan", "My chat history")
+            return (targetSuggestions + baseline).distinct().take(5)
+        }
 
     val results: List<GlobalSearchResult>
         get() {

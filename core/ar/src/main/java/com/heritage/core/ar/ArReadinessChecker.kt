@@ -203,7 +203,7 @@ class AndroidArReadinessChecker(
     private fun String.isRealApiKey(): Boolean {
         val trimmed = trim()
         return trimmed.isNotEmpty() &&
-            !trimmed.equals("PLACEHOLDER_API_KEY", ignoreCase = true) &&
+            !trimmed.equals("YOUR_ARCORE_API_KEY", ignoreCase = true) &&
             !trimmed.startsWith("\$") &&
             !trimmed.equals("debug", ignoreCase = true)
     }

@@ -1,5 +1,6 @@
 package com.heritage.domain.story.ai
 
+import com.heritage.core.common.Observability
 import com.heritage.core.model.AiActionKind
 import com.heritage.core.model.AiAudience
 import com.heritage.core.model.DomainContentRepository
@@ -8,9 +9,16 @@ import com.heritage.core.model.AiEnrichmentRequest
 import com.heritage.core.model.AiEnrichmentResult
 import com.heritage.core.model.AiSafetyState
 import com.heritage.core.model.AiSuggestedAction
+import com.heritage.domain.story.BuildConfig
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class AiPrompt(
     val system: String,
@@ -63,26 +71,99 @@ class TargetScopedAiSafetyPolicy @Inject constructor() : AiSafetyPolicy {
     }
 }
 
-class NoOpAiTelemetrySink @Inject constructor() : AiTelemetrySink {
-    override fun record(event: AiTelemetryEvent) = Unit
+class ObservabilityAiTelemetrySink @Inject constructor() : AiTelemetrySink {
+    override fun record(event: AiTelemetryEvent) {
+        Observability.record(
+            name = "ai_enrichment_event",
+            attributes = mapOf(
+                "targetId" to event.targetId,
+                "sceneId" to event.sceneId,
+                "kind" to event.kind.name,
+                "servedFromCache" to event.servedFromCache.toString(),
+                "safetyState" to event.safetyState.name
+            )
+        )
+    }
 }
 
-class FakeAiEnrichmentProvider @Inject constructor() : AiEnrichmentProvider {
+class RemoteAiEnrichmentProvider @Inject constructor() : AiEnrichmentProvider {
     override suspend fun generate(prompt: AiPrompt, request: AiEnrichmentRequest): AiEnrichmentResult =
+        withContext(Dispatchers.IO) {
+            val endpoint = BuildConfig.AI_ENRICHMENT_ENDPOINT.trim()
+            if (endpoint.isBlank()) {
+                return@withContext unavailableResult(
+                    request = request,
+                    message = "AI enrichment endpoint is not configured for this environment."
+                )
+            }
+
+            val payload = JSONObject()
+                .put("targetId", request.targetId)
+                .put("sceneId", request.sceneId)
+                .put("kind", request.kind.name)
+                .put("locale", request.locale)
+                .put("audience", request.audience.name)
+                .put("question", request.question.orEmpty())
+                .put("promptSystem", prompt.system)
+                .put("promptUser", prompt.user)
+                .put("allowedActions", JSONArray(prompt.allowedActions.map { it.name }))
+
+            val responseText = runCatching {
+                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doInput = true
+                    doOutput = true
+                    connectTimeout = BuildConfig.AI_HTTP_TIMEOUT_MS
+                    readTimeout = BuildConfig.AI_HTTP_TIMEOUT_MS
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                connection.outputStream.bufferedWriter().use { writer ->
+                    writer.write(payload.toString())
+                }
+                val body = (if (connection.responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                })?.bufferedReader()?.use { it.readText() }.orEmpty()
+                connection.disconnect()
+                body
+            }.getOrElse {
+                return@withContext unavailableResult(
+                    request = request,
+                    message = "AI enrichment is temporarily unavailable."
+                )
+            }
+
+            val parsed = runCatching { JSONObject(responseText) }.getOrNull()
+            val text = parsed?.optString("text").orEmpty().ifBlank {
+                "AI enrichment returned no usable content."
+            }
+            val citations = parsed?.optJSONArray("citations").toStringList()
+            val actions = parsed?.optJSONArray("suggestedActions").toSuggestedActions()
+            AiEnrichmentResult(
+                request = request,
+                text = text,
+                citations = citations,
+                suggestedActions = actions.ifEmpty {
+                    prompt.allowedActions.take(2).map { action ->
+                        AiSuggestedAction(kind = action, label = action.name, payload = action.name)
+                    }
+                },
+                safetyState = AiSafetyState.Allowed,
+                cacheKey = request.cacheKey()
+            )
+        }
+
+    private fun unavailableResult(
+        request: AiEnrichmentRequest,
+        message: String
+    ): AiEnrichmentResult =
         AiEnrichmentResult(
             request = request,
-            text = when (request.kind) {
-                AiEnrichmentKind.Summary -> "A concise target-scoped summary based on the authored scene."
-                AiEnrichmentKind.NarrationDraft -> "Draft narration that preserves the authored target context."
-                AiEnrichmentKind.Translation -> "Translated draft for ${request.locale}."
-                AiEnrichmentKind.AudienceRewrite -> "Audience rewrite for ${request.audience.name.lowercase()} visitors."
-                AiEnrichmentKind.TargetScopedQuestion -> "Answer based only on the resolved target and authored story."
-            },
-            citations = listOf(request.targetId, request.sceneId),
-            suggestedActions = prompt.allowedActions.take(2).map {
-                AiSuggestedAction(kind = it, label = it.name, payload = it.name)
-            },
-            safetyState = AiSafetyState.Allowed,
+            text = message,
+            citations = emptyList(),
+            suggestedActions = emptyList(),
+            safetyState = AiSafetyState.NeedsReview,
             cacheKey = request.cacheKey()
         )
 }
@@ -207,3 +288,26 @@ class GenerateAiEnrichmentUseCase @Inject constructor(
 
 fun AiEnrichmentRequest.cacheKey(): String =
     listOf(targetId, sceneId, kind.name, locale, audience.name, question.orEmpty().trim()).joinToString("::")
+
+private fun JSONArray?.toStringList(): List<String> {
+    if (this == null) return emptyList()
+    return buildList {
+        for (i in 0 until length()) {
+            val value = optString(i).trim()
+            if (value.isNotEmpty()) add(value)
+        }
+    }
+}
+
+private fun JSONArray?.toSuggestedActions(): List<AiSuggestedAction> {
+    if (this == null) return emptyList()
+    return buildList {
+        for (i in 0 until length()) {
+            val node = optJSONObject(i) ?: continue
+            val kind = runCatching { AiActionKind.valueOf(node.optString("kind")) }.getOrNull() ?: continue
+            val label = node.optString("label").ifBlank { kind.name }
+            val payload = node.optString("payload").ifBlank { kind.name }
+            add(AiSuggestedAction(kind = kind, label = label, payload = payload))
+        }
+    }
+}

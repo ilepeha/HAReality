@@ -167,7 +167,7 @@ android {
 
 tasks.register("validateProdSecrets") {
     group = "verification"
-    description = "Validates production ARCore and Maps API key availability."
+    description = "Validates production maps/AR keys and backend endpoint configuration."
     doLast {
         val arcoreKey = resolveSecretForEnvironment(
             providers = providers,
@@ -183,11 +183,41 @@ tasks.register("validateProdSecrets") {
             localPropertiesKey = "MAPS_API_KEY",
             environmentName = "prod"
         )
+        val authApiBaseUrl = resolveSecretForEnvironment(
+            providers = providers,
+            projectRoot = rootProject.projectDir,
+            gradleKey = "HERITAGE_AUTH_API_BASE_URL",
+            localPropertiesKey = "AUTH_API_BASE_URL",
+            environmentName = "prod"
+        )
+        val authClientId = resolveSecretForEnvironment(
+            providers = providers,
+            projectRoot = rootProject.projectDir,
+            gradleKey = "HERITAGE_AUTH_CLIENT_ID",
+            localPropertiesKey = "AUTH_CLIENT_ID",
+            environmentName = "prod"
+        )
+        val aiEndpoint = resolveSecretForEnvironment(
+            providers = providers,
+            projectRoot = rootProject.projectDir,
+            gradleKey = "HERITAGE_AI_ENRICHMENT_ENDPOINT",
+            localPropertiesKey = "AI_ENRICHMENT_ENDPOINT",
+            environmentName = "prod"
+        )
         check(arcoreKey.isNotBlank()) {
             "Missing production ARCore API key. Provide HERITAGE_ARCORE_API_KEY_PROD or ARCORE_API_KEY_PROD."
         }
         check(mapsKey.isNotBlank()) {
             "Missing production Maps API key. Provide HERITAGE_MAPS_API_KEY_PROD or MAPS_API_KEY_PROD."
+        }
+        check(authApiBaseUrl.startsWith("https://")) {
+            "Missing/invalid production auth API URL. Provide HERITAGE_AUTH_API_BASE_URL_PROD or AUTH_API_BASE_URL_PROD."
+        }
+        check(authClientId.isNotBlank()) {
+            "Missing production auth client id. Provide HERITAGE_AUTH_CLIENT_ID_PROD or AUTH_CLIENT_ID_PROD."
+        }
+        check(aiEndpoint.startsWith("https://")) {
+            "Missing/invalid production AI enrichment endpoint. Provide HERITAGE_AI_ENRICHMENT_ENDPOINT_PROD or AI_ENRICHMENT_ENDPOINT_PROD."
         }
     }
 }

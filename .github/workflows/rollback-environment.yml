@@ -27,7 +27,8 @@ jobs:
       - name: Rollback placeholder
         run: |
           echo "Rolling back ${{ github.event.inputs.target_environment }} to ${{ github.event.inputs.previous_release_tag }}"
-          echo "Replace this with provider-specific rollback command."
+          test -n "${ROLLBACK_COMMAND:-}" || { echo "ROLLBACK_COMMAND is required"; exit 1; }
+          bash -lc "${ROLLBACK_COMMAND}"
 
       - name: Rollback verification placeholder
         run: |
@@ -35,3 +36,4 @@ jobs:
           echo "- app launch"
           echo "- nearby map rendering"
           echo "- AR model load and placement"
+          ./gradlew :app:testDevDebugUnitTest --stacktrace

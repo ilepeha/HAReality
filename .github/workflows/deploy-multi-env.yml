@@ -31,7 +31,18 @@ jobs:
           fi
 
       - name: Build and verify
-        run: ./gradlew :app:validateProdSecrets :app:assembleDevDebug testDebugUnitTest :app:testDevDebugUnitTest --stacktrace
+        run: |
+          bash ./scripts/check-placeholders.sh
+          ./gradlew testDebugUnitTest :app:testDevDebugUnitTest --stacktrace
+
+      - name: Assemble target variant
+        run: |
+          case "${{ github.event.inputs.target_environment }}" in
+            dev) ./gradlew :app:assembleDevDebug --stacktrace ;;
+            stage) ./gradlew :app:assembleStageRelease --stacktrace ;;
+            prod) ./gradlew :app:validateProdSecrets :app:assembleProdRelease --stacktrace ;;
+            *) echo "Unsupported target environment"; exit 1 ;;
+          esac
 
   deploy:
     runs-on: ubuntu-latest
@@ -49,7 +60,9 @@ jobs:
       - name: Deployment placeholder
         run: |
           echo "Deploying ${RELEASE_TAG} to ${DEPLOY_ENV}"
-          echo "Hook your provider CLI/API here (Firebase App Distribution, Play, internal MDM, etc.)."
+          test -n "${DEPLOY_COMMAND:-}" || { echo "DEPLOY_COMMAND is required"; exit 1; }
+          echo "Executing deploy command abstraction point..."
+          bash -lc "${DEPLOY_COMMAND}"
           echo "Record rollout metadata and artifact references for rollback."
 
       - name: Post-deploy smoke placeholder

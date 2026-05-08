@@ -20,12 +20,22 @@ This behavior is implemented in `app/build.gradle.kts`.
 | ARCore Geospatial API key | `HERITAGE_ARCORE_API_KEY` | `ARCORE_API_KEY` | `ARCORE_API_KEY` |
 | Maps SDK for Android key | `HERITAGE_MAPS_API_KEY` | `MAPS_API_KEY` | `MAPS_API_KEY` |
 
+## Backend/Auth/AI Config
+
+| Purpose | Gradle Property | Local Key Name |
+|---|---|---|
+| Auth API base URL | `HERITAGE_AUTH_API_BASE_URL` | `AUTH_API_BASE_URL` |
+| Auth client ID | `HERITAGE_AUTH_CLIENT_ID` | `AUTH_CLIENT_ID` |
+| AI enrichment endpoint | `HERITAGE_AI_ENRICHMENT_ENDPOINT` | `AI_ENRICHMENT_ENDPOINT` |
+
 ## Environment-Specific Overrides
 
 For flavor-specific builds (`dev` / `stage` / `prod`), the build first checks:
 
 - `HERITAGE_ARCORE_API_KEY_<ENV>` and `HERITAGE_MAPS_API_KEY_<ENV>`
 - `ARCORE_API_KEY_<ENV>` and `MAPS_API_KEY_<ENV>`
+- `HERITAGE_AUTH_API_BASE_URL_<ENV>`, `HERITAGE_AUTH_CLIENT_ID_<ENV>`, `HERITAGE_AI_ENRICHMENT_ENDPOINT_<ENV>`
+- `AUTH_API_BASE_URL_<ENV>`, `AUTH_CLIENT_ID_<ENV>`, `AI_ENRICHMENT_ENDPOINT_<ENV>`
 
 If not found, it falls back to the shared key names above.
 
