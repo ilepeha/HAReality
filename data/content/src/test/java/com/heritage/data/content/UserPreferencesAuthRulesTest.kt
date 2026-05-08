@@ -26,6 +26,18 @@ class UserPreferencesAuthRulesTest {
     }
 
     @Test
+    fun canLoginAcceptsMatchingCredentials() {
+        val result = LocalAuthRules.canLogin(
+            storedUsername = "user@example.com",
+            storedHash = "hash",
+            enteredUsername = "user@example.com",
+            enteredHash = "hash"
+        )
+
+        assertNull(result)
+    }
+
+    @Test
     fun validateStrongPasswordRejectsWeakCases() {
         assertEquals(
             "Password needs at least one uppercase letter.",

@@ -23,4 +23,11 @@ class RouteAccessPolicyTest {
         assertTrue(RouteAccessPolicy.canAccess(HeritageRoutes.Scanner, AccessMode.Account))
         assertTrue(RouteAccessPolicy.canAccess("story/painting_mona_lisa", AccessMode.Account))
     }
+
+    @Test
+    fun unauthenticatedRouteParsingHandlesPathAndQueryVariants() {
+        assertFalse(RouteAccessPolicy.canAccess("story/painting_mona_lisa?from=search", null))
+        assertFalse(RouteAccessPolicy.canAccess("ar-viewer/painting_mona_lisa", null))
+        assertTrue(RouteAccessPolicy.canAccess("auth?source=deep_link", null))
+    }
 }

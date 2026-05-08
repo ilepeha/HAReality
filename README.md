@@ -2,10 +2,42 @@
 
 Production-oriented Android project for a deterministic, story-driven heritage AR app.
 
+## Table of Contents
+
+- [Documentation Hub](#documentation-hub)
+- [Product Vision Extension](#product-vision-extension)
+- [Architecture](#architecture)
+- [Project Tree](#project-tree)
+- [Implemented Scope](#implemented-scope)
+- [Camera Modes](#camera-modes)
+- [How To Run](#how-to-run)
+- [How To Test](#how-to-test)
+- [Add More Targets](#add-more-targets)
+- [Prepare Augmented Image Databases](#prepare-augmented-image-databases)
+- [Geospatial Authoring](#geospatial-authoring)
+- [Living-History Scenes](#living-history-scenes)
+- [Offline Downloads](#offline-downloads)
+- [AI Enrichment](#ai-enrichment)
+- [Verification](#verification)
+- [Next Hardening](#next-hardening)
+
+## Documentation Hub
+
+For role-based and task-based documentation, start at:
+
+- [`docs/index.md`](docs/index.md)
+
+Developer-first quick links:
+
+- [`docs/getting-started.md`](docs/getting-started.md)
+- [`docs/architecture-overview.md`](docs/architecture-overview.md)
+- [`docs/testing-guide.md`](docs/testing-guide.md)
+- [`docs/deployment-guide.md`](docs/deployment-guide.md)
+
 ## Product Vision Extension
 
-The extended concept and implementation blueprint for **History in AReality** is documented in `PROJECT_CONCEPT.md`.
-It adds product scope, user journeys, MVP boundaries, feature prioritisation, content operations, and a phased roadmap.
+The product vision extension document (`PROJECT_CONCEPT.md`) is referenced by the project text, but that file is not present in the current repository snapshot.
+If needed, restore or recreate it as a separate product/roadmap artifact.
 
 Locale defaults:
 - Language: English (United Kingdom), `en-GB`
@@ -296,8 +328,6 @@ Play Asset Delivery is represented by `PlayAssetDeliveryStrategy` only as an opt
 ## AI Enrichment
 
 The in-app Chat surface uses a local, deterministic assistant for app help. Production AI must be connected through a target-scoped domain provider or backend proxy; provider API keys are not embedded into Android client builds.
-
-## AI Enrichment
 
 AI is isolated in `domain/story/ai`:
 - `AiEnrichmentProvider` is the provider boundary.

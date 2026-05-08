@@ -24,4 +24,16 @@ class AssetDownloadWorkerOutcomeTest {
             AssetDownloadWorker.mapAvailabilityToOutcome(AssetAvailability.AvailableOffline)
         )
     }
+
+    @Test
+    fun mapsQueuedAndDownloadingToRetry() {
+        assertEquals(
+            WorkerOutcome.Retry,
+            AssetDownloadWorker.mapAvailabilityToOutcome(AssetAvailability.Queued)
+        )
+        assertEquals(
+            WorkerOutcome.Retry,
+            AssetDownloadWorker.mapAvailabilityToOutcome(AssetAvailability.Downloading)
+        )
+    }
 }

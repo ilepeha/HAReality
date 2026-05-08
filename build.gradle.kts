@@ -6,4 +6,24 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.benchmark) apply false
+    alias(libs.plugins.kover)
+}
+
+kover {
+    reports {
+        total {
+            xml {
+                onCheck = false
+            }
+            html {
+                onCheck = false
+            }
+            verify {
+                warningInsteadOfFailure = true
+                rule {
+                    minBound(60)
+                }
+            }
+        }
+    }
 }

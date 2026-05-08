@@ -42,6 +42,30 @@ class ResolveTargetUseCaseTest {
 
         assertNull(target)
     }
+
+    @Test
+    fun resolvesQrCodeWhenExactAuthoredValueMatches() = runTest {
+        val target = useCase(
+            RecognitionSignal.QrCodeMatched(
+                codeValue = "heritage://mona-lisa"
+            )
+        )
+
+        assertEquals("painting_mona_lisa", target?.id)
+    }
+
+    @Test
+    fun rejectsAugmentedImageWhenDatabaseKeyDoesNotMatchAuthoredRule() = runTest {
+        val target = useCase(
+            RecognitionSignal.AugmentedImageMatched(
+                referenceImageName = "mona_lisa_reference",
+                imageDatabaseKey = "another_db",
+                qualityScore = 99f
+            )
+        )
+
+        assertNull(target)
+    }
 }
 
 private class FakeRecognitionRepository : DomainContentRepository {
@@ -70,13 +94,18 @@ private class FakeRecognitionRepository : DomainContentRepository {
             physicalWidthMeters = 0.53f,
             minimumQualityScore = 75f,
             fixedImage = true
-        )
+        ),
+        qrCodeRule = com.heritage.core.model.QrCodeRule(codeValue = "heritage://mona-lisa")
     )
 
     override suspend fun getTargets(): List<HeritageTarget> = listOf(target)
     override suspend fun getTarget(targetId: String): HeritageTarget? = target.takeIf { it.id == targetId }
     override suspend fun getStoryScene(sceneId: String) = null
     override suspend fun getDefaultStoryForTarget(targetId: String) = null
-    override suspend fun getRecognitionRulesByType(type: String): List<RecognitionRule> = listOf(rule)
+    override suspend fun getRecognitionRulesByType(type: String): List<RecognitionRule> = when (type) {
+        RecognitionRuleType.AugmentedImage.name,
+        RecognitionRuleType.QrCode.name -> listOf(rule)
+        else -> emptyList()
+    }
     override suspend fun getReenactmentConfig(configId: String) = null
 }
