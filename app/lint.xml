@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Policy:
+  – Dependency and tooling versions are upgraded deliberately via gradle/libs.versions.toml plus CI.
+    Gradle's “newer on MavenCentral” checks are churny and duplicated by Dependabot Renovate workflows.
+  – CameraX ImageProxy.image is flagged experimental; analyzers use @SuppressLint("UnsafeOptInUsageError")
+    with rationale (ML Kit requires MediaImage).
+  – OldTargetApi / compileSdk suggestions require a coordinated Android platform install (API 37)
+    rollout and regression pass; CI images may not expose every extension level immediately.
+  – Discover “world_xx” mipmaps ship with mismatched extensions (JPEG/WebP bytes under .png);
+    decode works unchanged; converting assets is tracked as a packaging cleanup.
+-->
+<lint>
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="IconLauncherShape" severity="ignore" />
+    <issue id="OldTargetApi" severity="ignore" />
+    <issue id="IconExtension" severity="ignore" />
+</lint>
