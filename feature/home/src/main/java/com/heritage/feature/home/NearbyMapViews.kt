@@ -33,6 +33,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+import java.util.Locale
 
 data class NearbyPlace(
     val id: String,
@@ -121,7 +122,7 @@ private fun distanceKm(fromLat: Double, fromLon: Double, toLat: Double, toLon: D
 
 private fun formatDistance(km: Double): String {
     if (km < 1.0) return "${(km * 1000).toInt()} m"
-    return String.format("%.1f km", km)
+    return String.format(Locale.UK, "%.1f km", km)
 }
 
 private const val CURATED_NEARBY_COVERAGE_RADIUS_KM = 80.0

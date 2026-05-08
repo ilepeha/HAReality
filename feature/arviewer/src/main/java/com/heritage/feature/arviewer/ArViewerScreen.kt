@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heritage.feature.arviewer.R
@@ -389,7 +390,7 @@ private fun ArFallbackSurface(
 }
 
 private fun Context.openMap(latitude: Double, longitude: Double, label: String) {
-    val uri = Uri.parse("geo:$latitude,$longitude?q=${Uri.encode(label)}")
+    val uri = "geo:$latitude,$longitude?q=${Uri.encode(label)}".toUri()
     val intent = Intent(Intent.ACTION_VIEW, uri)
     if (intent.resolveActivity(packageManager) != null) {
         startActivity(intent)
@@ -397,7 +398,7 @@ private fun Context.openMap(latitude: Double, longitude: Double, label: String) 
 }
 
 private fun Context.openReference(url: String) {
-    val uri = runCatching { Uri.parse(url.trim()) }
+    val uri = runCatching { url.trim().toUri() }
         .getOrNull()
         ?.takeIf {
             it.scheme.equals("https", ignoreCase = true) &&

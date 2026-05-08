@@ -6,7 +6,7 @@
     <string name="scanner_manual_input">Manual Input</string>
     <string name="scanner_qr_value_label">QR value</string>
     <string name="scanner_sample_value">Sample: EXHIBIT_COIN_001</string>
-    <string name="scanner_resolving">Resolving...</string>
+    <string name="scanner_resolving">Resolving…</string>
     <string name="scanner_resolve_qr">Resolve QR</string>
     <string name="scanner_use_sample">Use Sample</string>
     <string name="scanner_target_resolved">Target resolved</string>

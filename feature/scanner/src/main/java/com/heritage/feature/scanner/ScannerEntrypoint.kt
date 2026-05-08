@@ -1,5 +1,6 @@
 package com.heritage.feature.scanner
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -538,6 +539,7 @@ private class MultiSignalAnalyzer(
     private var processing = false
     private var lastVisualInferenceMs = 0L
 
+    @SuppressLint("UnsafeOptInUsageError") // ExperimentalGetImage: ML Kit needs MediaImage from ImageProxy.#image.
     override fun analyze(imageProxy: ImageProxy) {
         if (processing) {
             imageProxy.close()

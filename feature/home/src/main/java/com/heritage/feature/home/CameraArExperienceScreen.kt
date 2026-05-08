@@ -1,10 +1,12 @@
 package com.heritage.feature.home
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.net.Uri
+import androidx.core.net.toUri
 import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.WebSettings
@@ -1720,6 +1722,7 @@ private fun ArModelViewerOverlay(
                 }
 
                 if (safeViewerModelUrl != null) {
+                    @SuppressLint("SetJavaScriptEnabled") // Trusted https model-viewer document only; hardened WebSettings below.
                     AndroidView(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1955,7 +1958,7 @@ private fun Uri.isAllowedModelViewerNavigation(): Boolean {
 }
 
 private fun safeHttpsUri(raw: String): Uri? =
-    runCatching { Uri.parse(raw.trim()) }
+    runCatching { raw.trim().toUri() }
         .getOrNull()
         ?.takeIf { uri -> uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() }
 
@@ -2278,12 +2281,12 @@ private fun QrScanResult.enrichWithTarget(target: HeritageTarget?): QrScanResult
 }
 
 private fun parseUrl(value: String): Uri? =
-    runCatching { Uri.parse(value) }
+    runCatching { value.toUri() }
         .getOrNull()
         ?.takeIf { uri -> (uri.scheme == "http" || uri.scheme == "https") && !uri.host.isNullOrBlank() }
 
 private fun parseSceneIdFromDeepLink(value: String): String? {
-    val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
+    val uri = runCatching { value.toUri() }.getOrNull() ?: return null
     val pathSegments = uri.pathSegments
     return when {
         uri.host.equals("scene", ignoreCase = true) && pathSegments.isNotEmpty() -> pathSegments.first()
@@ -2494,6 +2497,7 @@ private class HomeCameraAnalyzer(
     private var lastObjectInferenceAtMs = 0L
     private var lastLogAtMs = 0L
 
+    @SuppressLint("UnsafeOptInUsageError") // ExperimentalGetImage: stable ML Kit analyzer contract for ImageProxy.#image.
     override fun analyze(imageProxy: ImageProxy) {
         if (processing || mode == ScannerMode.Ar) {
             imageProxy.close()

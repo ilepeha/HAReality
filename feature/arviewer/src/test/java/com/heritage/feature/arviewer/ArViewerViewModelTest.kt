@@ -13,6 +13,10 @@ import com.heritage.core.ar.ArTrackingDiagnostics
 import com.heritage.core.ar.PlacementResult
 import com.heritage.core.model.AssetCacheState
 import com.heritage.core.media.AudioPlayer
+import com.heritage.core.model.AiEnrichmentRequest
+import com.heritage.core.model.AiEnrichmentResult
+import com.heritage.core.model.AiSafetyState
+import com.heritage.core.model.AiSuggestedAction
 import com.heritage.core.model.AppAction
 import com.heritage.core.model.AppActionKind
 import com.heritage.core.model.ArAvailability
@@ -48,12 +52,15 @@ import com.heritage.domain.recognition.ResolveTargetUseCase
 import com.heritage.domain.story.GetReenactmentConfigUseCase
 import com.heritage.domain.story.GetStorySceneUseCase
 import com.heritage.domain.story.ParseReenactmentTimelineUseCase
-import com.heritage.domain.story.ai.FakeAiEnrichmentProvider
+import com.heritage.domain.story.ai.AiEnrichmentProvider
+import com.heritage.domain.story.ai.AiPrompt
+import com.heritage.domain.story.ai.cacheKey
+import com.heritage.domain.story.ai.AiPromptTemplates
+import com.heritage.domain.story.ai.AiTelemetryEvent
+import com.heritage.domain.story.ai.AiTelemetrySink
 import com.heritage.domain.story.ai.GenerateAiEnrichmentUseCase
 import com.heritage.domain.story.ai.InMemoryAiEnrichmentCache
-import com.heritage.domain.story.ai.NoOpAiTelemetrySink
 import com.heritage.domain.story.ai.TargetScopedAiSafetyPolicy
-import com.heritage.domain.story.ai.AiPromptTemplates
 import com.heritage.feature.arviewer.vm.ArViewerViewModel
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -178,10 +185,10 @@ class ArViewerViewModelTest {
             parseReenactmentTimelineUseCase = ParseReenactmentTimelineUseCase(),
             generateAiEnrichmentUseCase = GenerateAiEnrichmentUseCase(
                 contentRepository = domainRepository,
-                provider = FakeAiEnrichmentProvider(),
+                provider = ArViewerTestAiEnrichmentProvider(),
                 cache = InMemoryAiEnrichmentCache(),
                 safetyPolicy = TargetScopedAiSafetyPolicy(),
-                telemetry = NoOpAiTelemetrySink(),
+                telemetry = ArViewerTestNoOpAiTelemetry(),
                 templates = AiPromptTemplates()
             )
         )
@@ -399,4 +406,22 @@ private class FakeGeoContentRepository : ContentRepository {
     override suspend fun getExternalReference(referenceId: String) = null
     override suspend fun getReenactmentConfig(configId: String) = null
     override suspend fun ensureSeeded() = Unit
+}
+
+private class ArViewerTestAiEnrichmentProvider : AiEnrichmentProvider {
+    override suspend fun generate(prompt: AiPrompt, request: AiEnrichmentRequest): AiEnrichmentResult =
+        AiEnrichmentResult(
+            request = request,
+            text = "Deterministic response for AR viewer tests.",
+            citations = listOf(request.targetId, request.sceneId),
+            suggestedActions = prompt.allowedActions.take(1).map {
+                AiSuggestedAction(kind = it, label = it.name, payload = it.name)
+            },
+            safetyState = AiSafetyState.Allowed,
+            cacheKey = request.cacheKey()
+        )
+}
+
+private class ArViewerTestNoOpAiTelemetry : AiTelemetrySink {
+    override fun record(event: AiTelemetryEvent) = Unit
 }

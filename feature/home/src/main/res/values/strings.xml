@@ -22,16 +22,16 @@
     <string name="settings_open_scanner">Open full scanner</string>
     <string name="settings_open_device_readiness">Open device readiness</string>
 
-    <string name="camera_ar_loading_model">Loading %1$s...</string>
+    <string name="camera_ar_loading_model">Loading %1$s…</string>
     <string name="camera_ar_saved_to_history">Saved to Interaction History</string>
-    <string name="camera_ar_opening_ar">Opening AR...</string>
+    <string name="camera_ar_opening_ar">Opening AR…</string>
     <string name="camera_ar_model_error_hint">Check the model file or try another AR object.</string>
     <string name="camera_ar_open_in_ar">Open in AR</string>
     <string name="camera_ar_in_app_ar">In-app AR</string>
     <string name="camera_ar_close">Close</string>
     <string name="camera_ar_object_mode_title">Object mode</string>
     <string name="camera_ar_object_mode_subtitle_ready">Object mode is ready. Center an object inside the frame.</string>
-    <string name="camera_ar_object_mode_scanning">Looking for objects...</string>
+    <string name="camera_ar_object_mode_scanning">Looking for objects…</string>
     <string name="camera_ar_object_mode_center_hint">Center an object inside the frame.</string>
     <string name="camera_ar_object_mode_no_object">No object yet</string>
     <string name="camera_ar_object_mode_detected">Object detected</string>
@@ -72,7 +72,7 @@
     <string name="global_search_title">Global Search</string>
     <string name="global_search_subtitle">Search authored targets, settings, history, and app features.</string>
     <string name="global_search_field_label">Search</string>
-    <string name="global_search_field_placeholder">Search landmarks, settings, history...</string>
+    <string name="global_search_field_placeholder">Search landmarks, settings, history…</string>
     <string name="global_search_suggestions">Suggestions</string>
     <string name="global_search_empty_hint">Try an authored target name, camera, AR, map, chat, settings, or history.</string>
     <string name="global_search_open_story">Open story</string>

@@ -30,6 +30,7 @@ mapsCompose = "8.3.0"
 coil = "2.7.0"
 securityCrypto = "1.1.0"
 kover = "0.9.1"
+desugarJdkLibs = "2.1.5"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
@@ -84,6 +85,7 @@ benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro
 maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

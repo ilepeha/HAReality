@@ -412,34 +412,6 @@ private fun HomeLandmarkCard(item: HomeLandmarkVisual) {
 }
 
 @Composable
-private fun archivalPlaceholderMesh(modifier: Modifier, seed: String, tone: Color) {
-    val h = seed.hashCode()
-    Canvas(modifier = modifier) {
-        val rows = 5
-        val cols = 6
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                val jitter = ((h + r * 13 + c * 7) and 255) / 255f * 40f - 20f
-                val cx = size.width * (c + 0.5f) / cols + jitter
-                val cy = size.height * (r + 0.4f) / rows - jitter * 0.5f
-                drawCircle(
-                    color = tone.copy(alpha = 0.08f + (kotlin.math.abs(jitter) % 20) / 500f),
-                    radius = (18 + (r + c + h) % 14).dp.toPx(),
-                    center = Offset(cx, cy)
-                )
-            }
-        }
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent),
-                center = Offset(size.width * 0.72f, size.height * 0.28f),
-                radius = size.maxDimension * 0.45f
-            )
-        )
-    }
-}
-
-@Composable
 fun DecorativeMiniMapInterior(
     modifier: Modifier,
     tintUserArea: Offset = Offset(0.5f, 0.52f),

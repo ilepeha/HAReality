@@ -2,8 +2,8 @@ package com.heritage.data.content.scanner
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
 import java.net.URLEncoder
 import com.heritage.core.model.ArCatalogItem
 import com.heritage.core.model.ArModelFormat
@@ -134,7 +134,7 @@ class ArLaunchService @Inject constructor() {
         }.getOrDefault(false)
 
     private fun launchAndroidSceneViewer(context: Context, launchUrl: String): ArLaunchResult {
-        val primaryIntent = Intent(Intent.ACTION_VIEW, Uri.parse(launchUrl)).apply {
+        val primaryIntent = Intent(Intent.ACTION_VIEW, launchUrl.toUri()).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         val primaryResult = runCatching {

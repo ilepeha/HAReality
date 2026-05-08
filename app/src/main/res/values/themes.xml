@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.HeritageStoriesAr" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.HeritageStoriesAr.Base" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
+
+    <!-- Below API 27 omit windowLightNavigationBar; values-v27 adds it. -->
+    <style name="Theme.HeritageStoriesAr" parent="Theme.HeritageStoriesAr.Base" />
 </resources>

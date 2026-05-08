@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">History in AReality</string>
-    <string name="ar_status_initializing_scanner">Initialising image scanner...</string>
-    <string name="ar_status_matching_target">Matching %1$s...</string>
-    <string name="ar_status_scanning_targets">Scanning for authored targets...</string>
+    <string name="ar_status_initializing_scanner">Initialising image scanner…</string>
+    <string name="ar_status_matching_target">Matching %1$s…</string>
+    <string name="ar_status_scanning_targets">Scanning for authored targets…</string>
     <string name="ar_status_target_resolved">%1$s Resolved</string>
 
     <string name="ar_geospatial_support">Geospatial: %1$s</string>
@@ -24,5 +24,5 @@
     <string name="ar_fallback_install_required">ARCore needs to be installed for AR mode.</string>
     <string name="ar_fallback_update_required">ARCore needs to be updated for AR mode.</string>
     <string name="ar_fallback_temporarily_unavailable">AR mode is temporarily unavailable.</string>
-    <string name="ar_fallback_preparing">Preparing AR mode...</string>
+    <string name="ar_fallback_preparing">Preparing AR mode…</string>
 </resources>

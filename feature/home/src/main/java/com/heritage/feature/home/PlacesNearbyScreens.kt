@@ -83,6 +83,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
@@ -435,9 +436,9 @@ fun NearbyMapScreen(
             )
         )
     }
-    var selectedRadiusKm by remember { mutableStateOf(5) }
+    var selectedRadiusKm by remember { mutableIntStateOf(5) }
     var selectedPlaceId by remember(initialSelectedPlaceId) { mutableStateOf(initialSelectedPlaceId) }
-    var refreshTick by remember { mutableStateOf(0) }
+    var refreshTick by remember { mutableIntStateOf(0) }
     val radiusOptions = remember { listOf(1, 3, 5, 10) }
     val markers = remember(location, hasLocationPermission, selectedRadiusKm, refreshTick) {
         // View map: show all landmarks found within selected radius.
