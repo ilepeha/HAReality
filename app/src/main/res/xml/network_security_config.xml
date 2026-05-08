@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!--
+      Add explicit production domains and pinning rules when backend hosts are finalized.
+      Example:
+      <domain-config cleartextTrafficPermitted="false">
+          <domain includeSubdomains="true">api.example.com</domain>
+      </domain-config>
+    -->
+</network-security-config>
