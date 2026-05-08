@@ -297,6 +297,10 @@ class ArCoreEngine(
         require(extension == "obj") {
             "In-app AR currently supports bundled OBJ assets. Use Open in AR for GLB models."
         }
+        val approximateSize = appContext.assets.open(source.assetPath).use { it.available() }
+        require(approximateSize <= MAX_OBJ_MODEL_BYTES) {
+            "Model is too large for in-app AR runtime budget."
+        }
         val text = appContext.assets.open(source.assetPath).bufferedReader().use { it.readText() }
         ObjModelParser.parse(text)
     }
@@ -1080,3 +1084,4 @@ internal class QrEdgeTriggerGate(
 }
 
 private const val QR_EMIT_COOLDOWN_MS = 3_000L
+private const val MAX_OBJ_MODEL_BYTES = 4 * 1024 * 1024

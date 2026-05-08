@@ -77,12 +77,16 @@ class StoryDetailViewModel @Inject constructor(
     private val getStorySceneUseCase: GetStorySceneUseCase,
     private val generateAiEnrichmentUseCase: GenerateAiEnrichmentUseCase
 ) : ViewModel() {
-    private val targetId: String = checkNotNull(savedStateHandle["targetId"])
+    private val targetId: String? = savedStateHandle["targetId"]
     private val _uiState = MutableStateFlow(StoryDetailUiState())
     val uiState: StateFlow<StoryDetailUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
+            if (targetId.isNullOrBlank()) {
+                _uiState.update { it.copy(loading = false) }
+                return@launch
+            }
             val target = contentRepository.getTarget(targetId)
             val scene = target?.let { getStorySceneUseCase(it.defaultSceneId) }
             val actions = scene?.let { contentRepository.getActions(it.actionIds) }.orEmpty()

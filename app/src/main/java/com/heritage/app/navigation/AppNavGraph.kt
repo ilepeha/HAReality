@@ -135,6 +135,7 @@ fun AppNavGraph() {
                 HomeScreen(
                     onOpenSearch = { navController.navigate(HeritageRoutes.GlobalSearch) },
                     onOpenAppSettings = { navController.navigate(HeritageRoutes.AppSettings) },
+                    onOpenDeviceReadiness = { navController.navigate(HeritageRoutes.DeviceReadiness) },
                     onOpenCameraAr = { navController.navigate(HeritageRoutes.CameraAr) },
                     onOpenHistory = { navController.navigate(HeritageRoutes.InteractionHistory) },
                     onOpenAiChat = { navController.navigate(HeritageRoutes.AiChat) },

@@ -2,10 +2,13 @@ package com.heritage.feature.home
 
 import android.Manifest
 import android.app.DatePickerDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.location.Location
 import android.location.LocationManager
+import android.net.Uri
+import android.provider.Settings
 import android.view.ViewTreeObserver
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -123,6 +126,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.core.content.ContextCompat
+import com.heritage.core.common.Observability
 import com.heritage.core.designsystem.AppScreenScaffold
 import com.heritage.core.designsystem.InfoCard
 import com.heritage.core.designsystem.SecondaryActionButton
@@ -177,6 +181,12 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
 
     val cardShape = RoundedCornerShape(26.dp)
     val mapsOn = rememberMapsApiConfigured()
+    LaunchedEffect(mapsOn) {
+        Observability.record(
+            name = "map_readiness_state",
+            attributes = mapOf("ready" to mapsOn.toString(), "surface" to "home_preview")
+        )
+    }
     val caption = when {
         !hasLocationPermission -> "Enable location to show nearby landmarks"
         location == null -> "Waiting for a recent location fix"
@@ -223,11 +233,12 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 color = HomeDiscoverColors.parchmentAlt.copy(alpha = 0.94f)
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = "Map preview is unavailable until a restricted Maps API key is configured for this build.",
@@ -235,6 +246,18 @@ fun PlacesNearbySection(onOpenNearbyMap: (String?) -> Unit) {
                         color = homeSecondaryTextColor(),
                         textAlign = TextAlign.Center
                     )
+                    TextButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                )
+                            )
+                        }
+                    ) {
+                        Text(text = "Open app settings")
+                    }
                 }
             }
         }
@@ -390,6 +413,7 @@ fun NearbyMapScreen(
     initialSelectedPlaceId: String? = null
 ) {
     val context = LocalContext.current
+    val mapsOn = rememberMapsApiConfigured()
     val hasLocationPermission = ContextCompat.checkSelfPermission(
         context,
         Manifest.permission.ACCESS_FINE_LOCATION
@@ -401,10 +425,21 @@ fun NearbyMapScreen(
     } else {
         null
     }
+    LaunchedEffect(mapsOn, hasLocationPermission, location != null) {
+        Observability.record(
+            name = "nearby_map_opened",
+            attributes = mapOf(
+                "mapsReady" to mapsOn.toString(),
+                "hasLocationPermission" to hasLocationPermission.toString(),
+                "hasLocationFix" to (location != null).toString()
+            )
+        )
+    }
     var selectedRadiusKm by remember { mutableStateOf(5) }
     var selectedPlaceId by remember(initialSelectedPlaceId) { mutableStateOf(initialSelectedPlaceId) }
+    var refreshTick by remember { mutableStateOf(0) }
     val radiusOptions = remember { listOf(1, 3, 5, 10) }
-    val markers = remember(location, hasLocationPermission, selectedRadiusKm) {
+    val markers = remember(location, hasLocationPermission, selectedRadiusKm, refreshTick) {
         // View map: show all landmarks found within selected radius.
         nearbyPlaces(location = location, radiusKm = selectedRadiusKm.toDouble())
     }
@@ -477,16 +512,44 @@ fun NearbyMapScreen(
                 tonalElevation = 0.dp
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    NearbyPlacesGoogleMap(
-                        modifier = Modifier.fillMaxSize(),
-                        location = location,
-                        places = markers,
-                        hasLocationPermission = hasLocationPermission,
-                        gestureInteractionEnabled = true,
-                        contentPaddingBottomDp = 96f,
-                        selectedPlaceId = selectedPlaceId,
-                        onPlaceSelected = { selectedPlaceId = it.id }
-                    )
+                    if (mapsOn) {
+                        NearbyPlacesGoogleMap(
+                            modifier = Modifier.fillMaxSize(),
+                            location = location,
+                            places = markers,
+                            hasLocationPermission = hasLocationPermission,
+                            gestureInteractionEnabled = true,
+                            contentPaddingBottomDp = 96f,
+                            selectedPlaceId = selectedPlaceId,
+                            onPlaceSelected = { selectedPlaceId = it.id }
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Map is unavailable for this build. Configure a restricted Maps API key and retry.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = homeSecondaryTextColor(),
+                                textAlign = TextAlign.Center
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(top = 8.dp)
+                            ) {
+                                OutlinedButton(onClick = { refreshTick += 1 }) {
+                                    Text("Retry")
+                                }
+                                TextButton(onClick = onBack) {
+                                    Text("Back")
+                                }
+                            }
+                        }
+                    }
                     Surface(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -516,12 +579,28 @@ fun NearbyMapScreen(
                     color = homeCardSurfaceColor(),
                     border = BorderStroke(1.dp, HomeDiscoverColors.borderParchment.copy(alpha = 0.72f))
                 ) {
-                    Text(
-                        text = "Location access is needed to show nearby places.",
+                    Column(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = homeSecondaryTextColor()
-                    )
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Location access is needed to show nearby places.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = homeSecondaryTextColor()
+                        )
+                        TextButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", context.packageName, null)
+                                    )
+                                )
+                            }
+                        ) {
+                            Text("Open app settings")
+                        }
+                    }
                 }
             }
 

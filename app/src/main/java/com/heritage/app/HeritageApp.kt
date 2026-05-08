@@ -4,6 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.heritage.core.common.LogcatObservabilitySink
+import com.heritage.core.common.Observability
 import com.heritage.sync.SyncEntrypoint
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -21,6 +23,7 @@ class HeritageApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        Observability.sink = LogcatObservabilitySink()
         appScope.launch {
             runCatching { syncEntrypoint.prefetchAuthoredAssets() }
                 .onFailure { error ->

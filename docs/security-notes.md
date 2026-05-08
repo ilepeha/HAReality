@@ -26,5 +26,9 @@ Back to [Documentation Index](./index.md)
 ## To Be Confirmed
 
 - Full privacy policy and retention requirements for analytics/chat history.
-- Incident response and key-rotation runbook location.
 - SAST/DAST or dependency scanning policy in CI (not explicitly configured in current workflow file).
+
+## Operational Artifacts
+
+- Security runbook: [Security Runbook](./security-runbook.md)
+- Environment rollout/rollback baseline: [Environment Operations](./environment-operations.md)

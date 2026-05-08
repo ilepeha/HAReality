@@ -47,6 +47,15 @@ class RoomContentRepositoryTest {
         assertEquals("Bundled", model.downloadPolicy)
         assertTrue(placeholderAssets.isEmpty())
     }
+
+    @Test
+    fun skipsInvalidRecognitionRulesInsteadOfCrashing() = runTest {
+        val repository = RoomContentRepository(FakeContentDao)
+
+        val rules = repository.getRecognitionRulesByType("GeospatialSite")
+
+        assertTrue(rules.isEmpty())
+    }
 }
 
 private object FakeContentDao : ContentDao {
@@ -66,6 +75,21 @@ private object FakeContentDao : ContentDao {
                 mapLongitude = 2.0,
                 mapLabel = "Louvre",
                 externalReferenceIds = "ref"
+            ),
+            TargetEntity(
+                id = "invalid_target",
+                kind = "NotAKind",
+                displayName = "Invalid",
+                subtitle = "Invalid",
+                shortDescription = "Invalid",
+                primaryLocale = "en-GB",
+                tags = "",
+                recognitionRuleIds = "",
+                defaultSceneId = "scene",
+                mapLatitude = 0.0,
+                mapLongitude = 0.0,
+                mapLabel = "Invalid",
+                externalReferenceIds = ""
             )
         )
     )
@@ -99,7 +123,31 @@ private object FakeContentDao : ContentDao {
 
     override suspend fun getRecognitionRules(ruleIds: List<String>): List<RecognitionRuleEntity> = emptyList()
     override suspend fun getRecognitionRulesForTarget(targetId: String): List<RecognitionRuleEntity> = emptyList()
-    override suspend fun getRecognitionRulesByType(type: String): List<RecognitionRuleEntity> = emptyList()
+    override suspend fun getRecognitionRulesByType(type: String): List<RecognitionRuleEntity> =
+        listOf(
+            RecognitionRuleEntity(
+                id = "invalid_geo",
+                targetId = "painting_mona_lisa",
+                type = "GeospatialSite",
+                fallbackRuleIds = "",
+                latitude = null,
+                longitude = null,
+                radiusMeters = 20f,
+                headingCentreDegrees = null,
+                headingToleranceDegrees = null,
+                requiresVps = false,
+                preferredPlacementMode = "GeospatialAnchor",
+                imageDatabaseKey = null,
+                referenceImageName = null,
+                physicalWidthMeters = null,
+                minimumQualityScore = null,
+                fixedImage = null,
+                allowDepthPoints = null,
+                allowEstimatedPlanes = null,
+                placementInstruction = null,
+                qrCodeValue = null
+            )
+        )
     override suspend fun getMediaAsset(assetId: String): MediaAssetEntity? = null
     override suspend fun getMediaAssetsForPolicies(policies: List<String>): List<MediaAssetEntity> = emptyList()
     override suspend fun getActions(actionIds: List<String>): List<AppActionEntity> = emptyList()

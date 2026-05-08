@@ -27,10 +27,10 @@ jobs:
         uses: gradle/actions/wrapper-validation@v3
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest :app:testDevDebugUnitTest --stacktrace
 
-      - name: Assemble debug
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Assemble dev debug
+        run: ./gradlew :app:assembleDevDebug --stacktrace
 
   instrumentation-smoke:
     runs-on: macos-latest
@@ -56,7 +56,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest :feature:arviewer:connectedDebugAndroidTest --stacktrace
+          script: ./gradlew :app:connectedDevDebugAndroidTest :feature:arviewer:connectedDebugAndroidTest --stacktrace
 
   coverage-report:
     runs-on: ubuntu-latest
@@ -76,7 +76,7 @@ jobs:
           cache: gradle
 
       - name: Generate coverage reports
-        run: ./gradlew koverXmlReport koverHtmlReport --stacktrace
+        run: ./gradlew koverXmlReport koverHtmlReport koverVerify --stacktrace
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4
@@ -104,7 +104,7 @@ jobs:
           cache: gradle
 
       - name: Nightly unit regression
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest :app:testDevDebugUnitTest --stacktrace
 
       - name: Nightly connected regression on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -114,4 +114,4 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest :feature:arviewer:connectedDebugAndroidTest :data:content:connectedDebugAndroidTest --stacktrace
+          script: ./gradlew :app:connectedDevDebugAndroidTest :feature:arviewer:connectedDebugAndroidTest :data:content:connectedDebugAndroidTest --stacktrace

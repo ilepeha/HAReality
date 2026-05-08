@@ -42,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.heritage.core.common.Observability
 import com.heritage.core.ar.ArEvent
 import com.heritage.core.ar.ArModelLoadResult
 import com.heritage.core.ar.ArModelLoadState
@@ -66,7 +67,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed class PlacementReadiness {
     data object LoadingModel : PlacementReadiness()
@@ -117,6 +121,8 @@ class InAppArViewModel @Inject constructor(
     private val fallbackDelayMs = 6_000L
     private var lastPlacementMode: String = "unknown"
     private var failedPlacementAttempts: Int = 0
+    private val modelLoadTimeoutMs = 5_000L
+    private val maxLocalModelBytes = 4 * 1024 * 1024
 
     init {
         viewModelScope.launch {
@@ -224,11 +230,32 @@ class InAppArViewModel @Inject constructor(
             val resolvedModel = arModelService.resolveModel(item)
             currentTarget = item.toPlacementTarget()
             val modelState = when (resolvedModel) {
-                is ArModelLoadResult.Available -> arSessionService.loadModel(resolvedModel.source, resolvedModel.scale)
+                is ArModelLoadResult.Available -> {
+                    val budgetFailure = localModelBudgetFailureMessage(context, resolvedModel.source)
+                    if (budgetFailure != null) {
+                        ArModelLoadState.Failed(budgetFailure)
+                    } else {
+                        withTimeoutOrNull(modelLoadTimeoutMs) {
+                            withContext(Dispatchers.Default) {
+                                arSessionService.loadModel(resolvedModel.source, resolvedModel.scale)
+                            }
+                        } ?: ArModelLoadState.Failed(
+                            "Model loading timed out. Try again or open Google AR Viewer."
+                        )
+                    }
+                }
                 is ArModelLoadResult.Unavailable -> ArModelLoadState.Failed(resolvedModel.reason)
                 is ArModelLoadResult.Error -> ArModelLoadState.Failed(resolvedModel.message)
             }
             val canInAppPlace = availability.canUseInAppAr && modelState is ArModelLoadState.Ready
+            Observability.record(
+                name = "in_app_ar_model_load",
+                attributes = mapOf(
+                    "itemId" to item.id,
+                    "status" to modelState::class.simpleName.orEmpty(),
+                    "inAppReady" to canInAppPlace.toString()
+                )
+            )
             if (modelState is ArModelLoadState.Ready) {
                 modelReadyAtMs = System.currentTimeMillis()
                 fallbackEnabledAtMs = null
@@ -334,6 +361,11 @@ class InAppArViewModel @Inject constructor(
         }
         if (!result.success) {
             handlePlacementFailure(result, PlacementReadiness.SearchingSurface)
+        } else {
+            Observability.record(
+                name = "in_app_ar_placement",
+                attributes = mapOf("mode" to "surface", "result" to "success")
+            )
         }
     }
 
@@ -354,6 +386,10 @@ class InAppArViewModel @Inject constructor(
             handlePlacementFailure(result, PlacementReadiness.FallbackAvailable)
             return
         }
+        Observability.record(
+            name = "in_app_ar_placement",
+            attributes = mapOf("mode" to "front_of_camera", "result" to "success")
+        )
         _uiState.update {
             it.copy(
                 placementRequested = true,
@@ -405,6 +441,14 @@ class InAppArViewModel @Inject constructor(
                     "attempts=$failedPlacementAttempts showStabilityMode=$shouldEnterStabilityMode"
             )
         }
+        Observability.record(
+            name = "in_app_ar_placement",
+            attributes = mapOf(
+                "mode" to lastPlacementMode,
+                "result" to "failure",
+                "reason" to (result.reason ?: "unknown")
+            )
+        )
     }
 
     fun resetPlacement() {
@@ -517,6 +561,20 @@ class InAppArViewModel @Inject constructor(
             mapPoint = MapPoint(0.0, 0.0, location ?: name),
             externalReferenceIds = emptyList()
         )
+
+    private fun localModelBudgetFailureMessage(
+        context: Context,
+        source: ArModelSource
+    ): String? {
+        val localSource = source as? ArModelSource.LocalAsset ?: return null
+        val sizeBytes = runCatching {
+            context.assets.open(localSource.assetPath).use { it.available() }
+        }.getOrElse {
+            return "Model asset could not be read from this build."
+        }
+        if (sizeBytes <= maxLocalModelBytes) return null
+        return "Model is too large for reliable in-app placement on this device build."
+    }
 }
 
 @Composable

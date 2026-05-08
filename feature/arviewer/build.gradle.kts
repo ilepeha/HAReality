@@ -30,6 +30,7 @@ configurations.matching { it.name.contains("AndroidTest") }.configureEach {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:ar"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:media"))

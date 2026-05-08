@@ -9,6 +9,8 @@ import com.heritage.core.model.AiEnrichmentResult
 import com.heritage.core.model.AiSafetyState
 import com.heritage.core.model.AiSuggestedAction
 import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class AiPrompt(
     val system: String,
@@ -43,9 +45,12 @@ data class AiTelemetryEvent(
 
 class InMemoryAiEnrichmentCache @Inject constructor() : AiEnrichmentCache {
     private val entries = mutableMapOf<String, AiEnrichmentResult>()
-    override suspend fun get(cacheKey: String): AiEnrichmentResult? = entries[cacheKey]
+    private val mutex = Mutex()
+    override suspend fun get(cacheKey: String): AiEnrichmentResult? = mutex.withLock { entries[cacheKey] }
     override suspend fun put(result: AiEnrichmentResult) {
-        entries[result.cacheKey] = result
+        mutex.withLock {
+            entries[result.cacheKey] = result
+        }
     }
 }
 
@@ -154,13 +159,48 @@ class GenerateAiEnrichmentUseCase @Inject constructor(
             return blocked
         }
 
-        val target = requireNotNull(contentRepository.getTarget(request.targetId))
-        val scene = requireNotNull(contentRepository.getStoryScene(request.sceneId))
+        val target = contentRepository.getTarget(request.targetId)
+            ?: return missingContentResult(
+                request = request,
+                cacheKey = cacheKey,
+                message = "The selected target is unavailable."
+            )
+        val scene = contentRepository.getStoryScene(request.sceneId)
+            ?: return missingContentResult(
+                request = request,
+                cacheKey = cacheKey,
+                message = "The selected story scene is unavailable."
+            )
         val body = scene.bodyBlocks.joinToString("\n") { it.text }
         val prompt = templates.buildPrompt(request, target.displayName, scene.title, body)
         val result = provider.generate(prompt, request).copy(cacheKey = cacheKey, safetyState = safety)
         cache.put(result)
         telemetry.record(AiTelemetryEvent(request.targetId, request.sceneId, request.kind, false, safety))
+        return result
+    }
+
+    private fun missingContentResult(
+        request: AiEnrichmentRequest,
+        cacheKey: String,
+        message: String
+    ): AiEnrichmentResult {
+        val result = AiEnrichmentResult(
+            request = request,
+            text = message,
+            citations = emptyList(),
+            suggestedActions = emptyList(),
+            safetyState = AiSafetyState.NeedsReview,
+            cacheKey = cacheKey
+        )
+        telemetry.record(
+            AiTelemetryEvent(
+                targetId = request.targetId,
+                sceneId = request.sceneId,
+                kind = request.kind,
+                servedFromCache = false,
+                safetyState = AiSafetyState.NeedsReview
+            )
+        )
         return result
     }
 }

@@ -14,6 +14,7 @@ import com.heritage.core.model.StoryScene
 import com.heritage.core.model.StorySceneType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GenerateAiEnrichmentUseCaseTest {
@@ -39,9 +40,26 @@ class GenerateAiEnrichmentUseCaseTest {
         assertEquals(AiSafetyState.Blocked, result.safetyState)
     }
 
+    @Test
+    fun returnsUnavailableWhenTargetIsMissing() = runTest {
+        val useCase = GenerateAiEnrichmentUseCase(
+            contentRepository = FakeAiContentRepository(includeTarget = false, includeScene = true),
+            provider = FakeAiEnrichmentProvider(),
+            cache = InMemoryAiEnrichmentCache(),
+            safetyPolicy = TargetScopedAiSafetyPolicy(),
+            telemetry = NoOpAiTelemetrySink(),
+            templates = AiPromptTemplates()
+        )
+
+        val result = useCase(request(question = "What happened here?"))
+
+        assertEquals(AiSafetyState.NeedsReview, result.safetyState)
+        assertTrue(result.text.contains("unavailable", ignoreCase = true))
+    }
+
     private fun useCase(cache: AiEnrichmentCache) =
         GenerateAiEnrichmentUseCase(
-            contentRepository = FakeAiContentRepository,
+            contentRepository = FakeAiContentRepository(),
             provider = FakeAiEnrichmentProvider(),
             cache = cache,
             safetyPolicy = TargetScopedAiSafetyPolicy(),
@@ -60,7 +78,10 @@ class GenerateAiEnrichmentUseCaseTest {
         )
 }
 
-private object FakeAiContentRepository : DomainContentRepository {
+private class FakeAiContentRepository(
+    private val includeTarget: Boolean = true,
+    private val includeScene: Boolean = true
+) : DomainContentRepository {
     private val target = HeritageTarget(
         id = "target",
         kind = HeritageTargetKind.Building,
@@ -88,10 +109,10 @@ private object FakeAiContentRepository : DomainContentRepository {
         estimatedDurationSeconds = 60
     )
 
-    override suspend fun getTargets(): List<HeritageTarget> = listOf(target)
-    override suspend fun getTarget(targetId: String): HeritageTarget? = target
-    override suspend fun getStoryScene(sceneId: String): StoryScene? = scene
-    override suspend fun getDefaultStoryForTarget(targetId: String): StoryScene? = scene
+    override suspend fun getTargets(): List<HeritageTarget> = if (includeTarget) listOf(target) else emptyList()
+    override suspend fun getTarget(targetId: String): HeritageTarget? = target.takeIf { includeTarget }
+    override suspend fun getStoryScene(sceneId: String): StoryScene? = scene.takeIf { includeScene }
+    override suspend fun getDefaultStoryForTarget(targetId: String): StoryScene? = scene.takeIf { includeScene }
     override suspend fun getRecognitionRulesByType(type: String) = emptyList<com.heritage.core.model.RecognitionRule>()
     override suspend fun getReenactmentConfig(configId: String) = null
 }

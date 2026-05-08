@@ -20,11 +20,21 @@ This behavior is implemented in `app/build.gradle.kts`.
 | ARCore Geospatial API key | `HERITAGE_ARCORE_API_KEY` | `ARCORE_API_KEY` | `ARCORE_API_KEY` |
 | Maps SDK for Android key | `HERITAGE_MAPS_API_KEY` | `MAPS_API_KEY` | `MAPS_API_KEY` |
 
+## Environment-Specific Overrides
+
+For flavor-specific builds (`dev` / `stage` / `prod`), the build first checks:
+
+- `HERITAGE_ARCORE_API_KEY_<ENV>` and `HERITAGE_MAPS_API_KEY_<ENV>`
+- `ARCORE_API_KEY_<ENV>` and `MAPS_API_KEY_<ENV>`
+
+If not found, it falls back to the shared key names above.
+
 ## Build Examples
 
 ```bash
-./gradlew :app:assembleDebug -PHERITAGE_ARCORE_API_KEY=your_api_key
-./gradlew :app:assembleDebug -PHERITAGE_MAPS_API_KEY=your_maps_key
+./gradlew :app:assembleDevDebug -PHERITAGE_ARCORE_API_KEY_DEV=your_api_key
+./gradlew :app:assembleStageDebug -PHERITAGE_MAPS_API_KEY_STAGE=your_maps_key
+./gradlew :app:validateProdSecrets
 ```
 
 ## Local File Example

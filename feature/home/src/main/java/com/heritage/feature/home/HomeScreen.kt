@@ -1,12 +1,21 @@
 package com.heritage.feature.home
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,6 +66,7 @@ class HomeViewModel @Inject constructor(
 fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    onOpenDeviceReadiness: () -> Unit,
     onOpenCameraAr: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenAiChat: () -> Unit,
@@ -92,6 +102,30 @@ fun HomeScreen(
                         onOpenSearch = onOpenSearch,
                         onOpenSettings = onOpenAppSettings
                     )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = homeCardSurfaceColor(),
+                        border = BorderStroke(1.dp, HomeDiscoverColors.borderParchment.copy(alpha = 0.72f)),
+                        tonalElevation = 0.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Run device readiness checks before AR sessions.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = homeSecondaryTextColor(),
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = onOpenDeviceReadiness) {
+                                Text("Check now")
+                            }
+                        }
+                    }
 
                     HomeExploreSectionHeader(onViewAll = onOpenWorldLandmarks)
                     HomeLandmarkCarousel()

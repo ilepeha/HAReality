@@ -1,3 +1,4 @@
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -35,6 +36,31 @@ fun resolveSecret(
     return System.getenv(gradleKey)?.trim().orEmpty()
 }
 
+fun resolveSecretForEnvironment(
+    providers: org.gradle.api.provider.ProviderFactory,
+    projectRoot: java.io.File,
+    gradleKey: String,
+    localPropertiesKey: String,
+    environmentName: String
+): String {
+    val envSuffix = environmentName.uppercase(Locale.US)
+    val envScopedGradleKey = "${gradleKey}_$envSuffix"
+    val envScopedLocalKey = "${localPropertiesKey}_$envSuffix"
+    return resolveSecret(
+        providers = providers,
+        projectRoot = projectRoot,
+        gradleKey = envScopedGradleKey,
+        localPropertiesKey = envScopedLocalKey
+    ).ifBlank {
+        resolveSecret(
+            providers = providers,
+            projectRoot = projectRoot,
+            gradleKey = gradleKey,
+            localPropertiesKey = localPropertiesKey
+        )
+    }
+}
+
 android {
     namespace = "com.heritage.app"
 
@@ -51,18 +77,71 @@ android {
         versionCode = 1
         versionName = "1.0.0-m1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["ARCORE_API_KEY"] = resolveSecret(
-            providers = providers,
-            projectRoot = rootProject.projectDir,
-            gradleKey = "HERITAGE_ARCORE_API_KEY",
-            localPropertiesKey = "ARCORE_API_KEY"
-        )
-        manifestPlaceholders["MAPS_API_KEY"] = resolveSecret(
-            providers = providers,
-            projectRoot = rootProject.projectDir,
-            gradleKey = "HERITAGE_MAPS_API_KEY",
-            localPropertiesKey = "MAPS_API_KEY"
-        )
+        manifestPlaceholders["ARCORE_API_KEY"] = ""
+        manifestPlaceholders["MAPS_API_KEY"] = ""
+        buildConfigField("String", "APP_ENVIRONMENT", "\"dev\"")
+    }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            buildConfigField("String", "APP_ENVIRONMENT", "\"dev\"")
+            manifestPlaceholders["ARCORE_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_ARCORE_API_KEY",
+                localPropertiesKey = "ARCORE_API_KEY",
+                environmentName = "dev"
+            )
+            manifestPlaceholders["MAPS_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_MAPS_API_KEY",
+                localPropertiesKey = "MAPS_API_KEY",
+                environmentName = "dev"
+            )
+        }
+        create("stage") {
+            dimension = "environment"
+            applicationIdSuffix = ".stage"
+            versionNameSuffix = "-stage"
+            buildConfigField("String", "APP_ENVIRONMENT", "\"stage\"")
+            manifestPlaceholders["ARCORE_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_ARCORE_API_KEY",
+                localPropertiesKey = "ARCORE_API_KEY",
+                environmentName = "stage"
+            )
+            manifestPlaceholders["MAPS_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_MAPS_API_KEY",
+                localPropertiesKey = "MAPS_API_KEY",
+                environmentName = "stage"
+            )
+        }
+        create("prod") {
+            dimension = "environment"
+            buildConfigField("String", "APP_ENVIRONMENT", "\"prod\"")
+            manifestPlaceholders["ARCORE_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_ARCORE_API_KEY",
+                localPropertiesKey = "ARCORE_API_KEY",
+                environmentName = "prod"
+            )
+            manifestPlaceholders["MAPS_API_KEY"] = resolveSecretForEnvironment(
+                providers = providers,
+                projectRoot = rootProject.projectDir,
+                gradleKey = "HERITAGE_MAPS_API_KEY",
+                localPropertiesKey = "MAPS_API_KEY",
+                environmentName = "prod"
+            )
+        }
     }
 
     buildTypes {
@@ -81,7 +160,35 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
+    }
+}
+
+tasks.register("validateProdSecrets") {
+    group = "verification"
+    description = "Validates production ARCore and Maps API key availability."
+    doLast {
+        val arcoreKey = resolveSecretForEnvironment(
+            providers = providers,
+            projectRoot = rootProject.projectDir,
+            gradleKey = "HERITAGE_ARCORE_API_KEY",
+            localPropertiesKey = "ARCORE_API_KEY",
+            environmentName = "prod"
+        )
+        val mapsKey = resolveSecretForEnvironment(
+            providers = providers,
+            projectRoot = rootProject.projectDir,
+            gradleKey = "HERITAGE_MAPS_API_KEY",
+            localPropertiesKey = "MAPS_API_KEY",
+            environmentName = "prod"
+        )
+        check(arcoreKey.isNotBlank()) {
+            "Missing production ARCore API key. Provide HERITAGE_ARCORE_API_KEY_PROD or ARCORE_API_KEY_PROD."
+        }
+        check(mapsKey.isNotBlank()) {
+            "Missing production Maps API key. Provide HERITAGE_MAPS_API_KEY_PROD or MAPS_API_KEY_PROD."
+        }
     }
 }
 

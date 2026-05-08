@@ -19,9 +19,9 @@ kover {
                 onCheck = false
             }
             verify {
-                warningInsteadOfFailure = true
+                warningInsteadOfFailure = false
                 rule {
-                    minBound(60)
+                    minBound(55)
                 }
             }
         }

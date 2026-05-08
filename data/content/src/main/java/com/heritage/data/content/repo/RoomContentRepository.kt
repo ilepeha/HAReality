@@ -52,20 +52,20 @@ class RoomContentRepository @Inject constructor(
     override fun observeTargets(): Flow<List<HeritageTarget>> =
         dao.observeTargets()
             .onStart { ensureSeeded() }
-            .map { rows -> rows.map(TargetEntity::toDomain) }
+            .map { rows -> rows.mapNotNull(TargetEntity::toDomainOrNull) }
 
     override fun observeTarget(targetId: String): Flow<HeritageTarget?> =
         observeTargets().map { targets -> targets.firstOrNull { it.id == targetId } }
 
     override suspend fun getTarget(targetId: String): HeritageTarget? {
         ensureSeeded()
-        return dao.getTarget(targetId)?.toDomain()
+        return dao.getTarget(targetId)?.toDomainOrNull()
     }
 
     override suspend fun getStoryScene(sceneId: String): StoryScene? {
         ensureSeeded()
         val scene = dao.getScene(sceneId) ?: return null
-        return scene.toDomain(dao.getBodyBlocks(sceneId))
+        return scene.toDomainOrNull(dao.getBodyBlocks(sceneId))
     }
 
     override suspend fun getDefaultStoryForTarget(targetId: String): StoryScene? {
@@ -75,17 +75,17 @@ class RoomContentRepository @Inject constructor(
 
     override suspend fun getRecognitionRule(ruleId: String): RecognitionRule? {
         ensureSeeded()
-        return dao.getRecognitionRules(listOf(ruleId)).firstOrNull()?.toDomain()
+        return dao.getRecognitionRules(listOf(ruleId)).firstOrNull()?.toDomainOrNull()
     }
 
     override suspend fun getRecognitionRulesForTarget(targetId: String): List<RecognitionRule> {
         ensureSeeded()
-        return dao.getRecognitionRulesForTarget(targetId).map(RecognitionRuleEntity::toDomain)
+        return dao.getRecognitionRulesForTarget(targetId).mapNotNull(RecognitionRuleEntity::toDomainOrNull)
     }
 
     override suspend fun getRecognitionRulesByType(type: String): List<RecognitionRule> {
         ensureSeeded()
-        return dao.getRecognitionRulesByType(type).map(RecognitionRuleEntity::toDomain)
+        return dao.getRecognitionRulesByType(type).mapNotNull(RecognitionRuleEntity::toDomainOrNull)
     }
 
     override suspend fun getMediaAsset(assetId: String): MediaAsset? {
@@ -159,10 +159,11 @@ class RoomContentRepository @Inject constructor(
 private fun String.unpack(): List<String> =
     split("|").map(String::trim).filter(String::isNotEmpty)
 
-private fun TargetEntity.toDomain(): HeritageTarget =
-    HeritageTarget(
+private fun TargetEntity.toDomainOrNull(): HeritageTarget? {
+    val parsedKind = enumValueOrNull<HeritageTargetKind>(kind) ?: return null
+    return HeritageTarget(
         id = id,
-        kind = HeritageTargetKind.valueOf(kind),
+        kind = parsedKind,
         displayName = displayName,
         subtitle = subtitle,
         shortDescription = shortDescription,
@@ -173,30 +174,34 @@ private fun TargetEntity.toDomain(): HeritageTarget =
         mapPoint = MapPoint(mapLatitude, mapLongitude, mapLabel),
         externalReferenceIds = externalReferenceIds.unpack()
     )
+}
 
-private fun SceneEntity.toDomain(blocks: List<BodyBlockEntity>): StoryScene =
-    StoryScene(
+private fun SceneEntity.toDomainOrNull(blocks: List<BodyBlockEntity>): StoryScene? {
+    val parsedSceneType = enumValueOrNull<StorySceneType>(sceneType) ?: return null
+    return StoryScene(
         id = id,
         targetId = targetId,
-        sceneType = StorySceneType.valueOf(sceneType),
+        sceneType = parsedSceneType,
         title = title,
         summary = summary,
-        bodyBlocks = blocks.map(BodyBlockEntity::toDomain),
+        bodyBlocks = blocks.mapNotNull(BodyBlockEntity::toDomainOrNull),
         audioGuideAssetId = audioGuideAssetId,
         videoAssetIds = videoAssetIds.unpack(),
         actionIds = actionIds.unpack(),
         reenactmentConfigId = reenactmentConfigId,
         estimatedDurationSeconds = estimatedDurationSeconds
     )
+}
 
-private fun BodyBlockEntity.toDomain(): BodyBlock =
-    BodyBlock(
-        type = BodyBlockType.valueOf(type),
+private fun BodyBlockEntity.toDomainOrNull(): BodyBlock? {
+    val parsedType = enumValueOrNull<BodyBlockType>(type) ?: return null
+    return BodyBlock(
+        type = parsedType,
         text = text,
         spokenVariant = spokenVariant,
         audienceVariant = audienceVariant,
         id = id,
-        quizBlock = if (type == BodyBlockType.Quiz.name) {
+        quizBlock = if (parsedType == BodyBlockType.Quiz) {
             QuizBlock(
                 question = quizQuestion.orEmpty(),
                 options = quizOptions?.unpack().orEmpty(),
@@ -206,53 +211,66 @@ private fun BodyBlockEntity.toDomain(): BodyBlock =
             )
         } else null
     )
+}
 
-private fun RecognitionRuleEntity.toDomain(): RecognitionRule =
-    RecognitionRule(
+private fun RecognitionRuleEntity.toDomainOrNull(): RecognitionRule? {
+    val parsedType = enumValueOrNull<RecognitionRuleType>(type) ?: return null
+    val parsedPlacementMode = enumValueOrNull<PlacementMode>(
+        preferredPlacementMode ?: PlacementMode.GeospatialAnchor.name
+    ) ?: PlacementMode.GeospatialAnchor
+    val geospatialRule = if (parsedType == RecognitionRuleType.GeospatialSite) {
+        val lat = latitude ?: return null
+        val lng = longitude ?: return null
+        GeospatialSiteRule(
+            latitude = lat,
+            longitude = lng,
+            radiusMeters = radiusMeters ?: 0f,
+            headingCentreDegrees = headingCentreDegrees,
+            headingToleranceDegrees = headingToleranceDegrees,
+            requiresVps = requiresVps == true,
+            preferredPlacementMode = parsedPlacementMode
+        )
+    } else null
+
+    val planeRule = if (parsedType == RecognitionRuleType.PlanePlacement) {
+        val planePlacementMode = enumValueOrNull<PlacementMode>(
+            preferredPlacementMode ?: PlacementMode.PlaneHitTest.name
+        ) ?: PlacementMode.PlaneHitTest
+        PlanePlacementRule(
+            preferredPlacementMode = planePlacementMode,
+            allowDepthPoints = allowDepthPoints == true,
+            allowEstimatedPlanes = allowEstimatedPlanes == true,
+            placementInstruction = placementInstruction.orEmpty()
+        )
+    } else null
+
+    val imageRule = if (parsedType == RecognitionRuleType.AugmentedImage) {
+        val dbKey = imageDatabaseKey ?: return null
+        val imageName = referenceImageName ?: return null
+        AugmentedImageRule(
+            imageDatabaseKey = dbKey,
+            referenceImageName = imageName,
+            physicalWidthMeters = physicalWidthMeters,
+            minimumQualityScore = minimumQualityScore ?: 0f,
+            fixedImage = fixedImage == true
+        )
+    } else null
+
+    return RecognitionRule(
         id = id,
         targetId = targetId,
-        type = RecognitionRuleType.valueOf(type),
+        type = parsedType,
         fallbackRuleIds = fallbackRuleIds.unpack(),
-        augmentedImageRule = if (type == RecognitionRuleType.AugmentedImage.name) {
-            AugmentedImageRule(
-                imageDatabaseKey = requireNotNull(imageDatabaseKey),
-                referenceImageName = requireNotNull(referenceImageName),
-                physicalWidthMeters = physicalWidthMeters,
-                minimumQualityScore = minimumQualityScore ?: 0f,
-                fixedImage = fixedImage == true
-            )
-        } else {
-            null
-        },
-        geospatialSiteRule = if (type == RecognitionRuleType.GeospatialSite.name) {
-            GeospatialSiteRule(
-                latitude = requireNotNull(latitude),
-                longitude = requireNotNull(longitude),
-                radiusMeters = radiusMeters ?: 0f,
-                headingCentreDegrees = headingCentreDegrees,
-                headingToleranceDegrees = headingToleranceDegrees,
-                requiresVps = requiresVps == true,
-                preferredPlacementMode = PlacementMode.valueOf(preferredPlacementMode ?: PlacementMode.GeospatialAnchor.name)
-            )
-        } else {
-            null
-        },
-        planePlacementRule = if (type == RecognitionRuleType.PlanePlacement.name) {
-            PlanePlacementRule(
-                preferredPlacementMode = PlacementMode.valueOf(preferredPlacementMode ?: PlacementMode.PlaneHitTest.name),
-                allowDepthPoints = allowDepthPoints == true,
-                allowEstimatedPlanes = allowEstimatedPlanes == true,
-                placementInstruction = placementInstruction.orEmpty()
-            )
-        } else {
-            null
-        },
-        qrCodeRule = if (type == RecognitionRuleType.QrCode.name) {
+        augmentedImageRule = imageRule,
+        geospatialSiteRule = geospatialRule,
+        planePlacementRule = planeRule,
+        qrCodeRule = if (parsedType == RecognitionRuleType.QrCode) {
             QrCodeRule(codeValue = qrCodeValue.orEmpty())
         } else {
             null
         }
     )
+}
 
 private fun MediaAssetEntity.toDomain(): MediaAsset =
     MediaAsset(
@@ -297,3 +315,6 @@ private fun ReenactmentConfigEntity.toDomain(): ReenactmentConfig =
         safetyRadiusMeters = safetyRadiusMeters ?: 1.5f,
         spatialAudioAssetId = spatialAudioAssetId
     )
+
+private inline fun <reified T : Enum<T>> enumValueOrNull(raw: String): T? =
+    runCatching { enumValueOf<T>(raw) }.getOrNull()

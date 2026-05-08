@@ -21,8 +21,11 @@ This documentation set is the code-verified reference for **History in AReality*
 - [Testing Strategy And Standards](./testing-strategy.md)
 - [Regression Governance](./regression-governance.md)
 - [Deployment Guide](./deployment-guide.md)
+- [Environment Operations](./environment-operations.md)
+- [Rollout And Rollback](./rollout-and-rollback.md)
 - [Troubleshooting](./troubleshooting.md)
 - [Security Notes](./security-notes.md)
+- [Security Runbook](./security-runbook.md)
 
 ## Reference Documents
 
